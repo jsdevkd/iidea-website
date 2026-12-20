@@ -18,7 +18,7 @@ const sound = (n, o) => { const s = W$.sound; if (s && s.on) { try { s.play(n, o
 const idle = () => !W$.mode;                                      // no play mode (drive, run, noclip) owns the pointer and the camera
 const DBG = { afkMs: 60000, holdApplyMs: 3000, holdFallMs: 650, hour: null, speedLimitMs: 30000 };   // QA can tune these
 
-{ const l = document.createElement('link'); l.rel = 'stylesheet'; l.href = 'home_v3/eggs.css?v=20261220line';
+{ const l = document.createElement('link'); l.rel = 'stylesheet'; l.href = 'home_v3/eggs.css?v=20261220quiet';
   l.onload = () => document.documentElement.classList.add('eg-ready'); l.onerror = () => console.warn('eggs.css did not load');
   document.head.appendChild(l); }
 

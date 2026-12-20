@@ -17,7 +17,7 @@ const phone = () => innerWidth < 768;
 const reduced = matchMedia('(prefers-reduced-motion: reduce)').matches;
 const light = () => document.body.classList.contains('light');
 
-const V = '20261220line';
+const V = '20261220quiet';
 for (const href of ['home_v3/readability.css', 'home_v3/roster.css', 'home_v3/responsive.css']) { const l = document.createElement('link'); l.rel = 'stylesheet'; l.href = href + '?v=' + V; document.head.appendChild(l); }
 { const r = document.createElement('script'); r.src = 'home_v3/roster.js?v=' + V; r.defer = true; document.head.appendChild(r); }
 

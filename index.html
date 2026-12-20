@@ -752,7 +752,7 @@ document.querySelector('.site-header .btn-apply').setAttribute('data-apply', '')
     </div>
     <p class="ft-base"><span>© 2026 iIDEA. All Systems Normal.</span><span>Designed by Naytriq</span></p>
 </footer></noscript>
-<script>window.__afterStill(function () { var s = document.createElement('script'); s.src = 'home_v3/site_chrome.js?v=20261220line'; s.async = true; document.body.appendChild(s); });</script>
+<script>window.__afterStill(function () { var s = document.createElement('script'); s.src = 'home_v3/site_chrome.js?v=20261220quiet'; s.async = true; document.body.appendChild(s); });</script>
 <script>
 window.__FRC = !window.__FR ? null : (function () {
     var secs = [].slice.call(document.querySelectorAll('.fr-s')), acts = [].slice.call(document.querySelectorAll('.fr-act')), rail = [].slice.call(document.querySelectorAll('.fr-rail a')), s1 = document.getElementById('fr-still'), s2 = document.getElementById('fr-still2'), lazy = window.__FR_LAZY;
@@ -4062,16 +4062,21 @@ requestAnimationFrame(frame);
 };
 </script>
 <script>
-if (!window.__FR_LAZY) { window.__games = '<script src="home_v3/sound.js?v=20261220line"><\/script><script src="home_v3/game_layer.js?v=20261220line"><\/script>' + (!window.__PH || /[?&](drive|trial)=?/.test(location.search) ? '<script src="home_v3/game_drive.js?v=20261105home3d"><\/script>' : '') + '<script src="home_v3/game_birds.js?v=20261220line"><\/script><script src="home_v3/game_runner.js?v=20261220line"><\/script><script src="home_v3/eggs.js?v=20261220line"><\/script>' + (window.__FR ? '<script src="home_v3/five_rests.js?v=20261220line"><\/script>' : ''); document.write('<script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js"><\/script><script>try { window.__worldBoot(); } catch (e) { console.warn(e); document.documentElement.classList.add("no3d"); } if (window.__homeWorld) document.write(window.__games);<\/script>'); }
+if (!window.__FR_LAZY) { window.__games = '<script src="home_v3/sound.js?v=20261220quiet"><\/script><script src="home_v3/game_layer.js?v=20261220quiet"><\/script>' + (!window.__PH || /[?&](drive|trial)=?/.test(location.search) ? '<script src="home_v3/game_drive.js?v=20261105home3d"><\/script>' : '') + '<script src="home_v3/game_birds.js?v=20261220quiet"><\/script><script src="home_v3/game_runner.js?v=20261220quiet"><\/script><script src="home_v3/eggs.js?v=20261220quiet"><\/script>' + (window.__FR ? '<script src="home_v3/five_rests.js?v=20261220quiet"><\/script>' : ''); document.write('<script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js"><\/script><script>try { window.__worldBoot(); } catch (e) { console.warn(e); document.documentElement.classList.add("no3d"); } if (window.__homeWorld) document.write(window.__games);<\/script>'); }
 else (function () {
     var load = function (src) { return new Promise(function (ok, no) { var e = document.createElement('script'); e.src = src; e.onload = ok; e.onerror = no; document.head.appendChild(e); }); };
-    var seq = function (list) { return list.reduce(function (a, src) { return a.then(function () { return load(src); }); }, Promise.resolve()); };
+    var fingers = 0, stirT = -1e9, stir = function () { stirT = performance.now(); }, QUIET = 700;
+    window.addEventListener('touchstart', function (e) { fingers = e.touches.length; stir(); }, { passive: true, capture: true });
+    ['touchend', 'touchcancel'].forEach(function (t) { window.addEventListener(t, function (e) { fingers = e.touches.length; stir(); }, { passive: true, capture: true }); });
+    ['scroll', 'wheel', 'keydown'].forEach(function (t) { window.addEventListener(t, stir, { passive: true, capture: true }); });
+    var quiet = function () { var t0 = performance.now(); return new Promise(function (ok) { (function look() { var now = performance.now(); if ((!fingers && now - stirT >= QUIET) || now - t0 > 6000) requestAnimationFrame(function () { setTimeout(ok, 0); }); else setTimeout(look, 100); })(); }); };
+    var seq = function (list) { return list.reduce(function (a, src) { return a.then(quiet).then(function () { return load(src); }); }, Promise.resolve()); };
     var plain = function (why) { console.warn('Five rests: plain mode,', why); document.documentElement.classList.add('fr-plain'); };
     var three = load('https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js');
     var first = new Promise(function (ok) { var im = new Image(), done = function () { requestAnimationFrame(function () { setTimeout(ok, 0); }); }; im.onload = done; im.onerror = done; im.src = window.__frStillUrl(window.__FRC.at); setTimeout(done, 3000); });   // the picture gets its chance to paint before the long task of building the world
     var late = false;
-    window.__frLate = function () { if (late) return; late = true; seq(['home_v3/sound.js?v=20261220line', 'home_v3/game_runner.js?v=20261220line', 'home_v3/eggs.js?v=20261220line']).catch(function (e) { console.warn('late scripts', e); }); };
-    Promise.all([three, first]).then(function () { try { window.__worldBoot(); } catch (e) { plain(e && e.message); return; } if (!window.__homeWorld) { plain('no world'); return; } return seq(['home_v3/game_layer.js?v=20261220line', 'home_v3/game_birds.js?v=20261220line', 'home_v3/five_rests.js?v=20261220line']); }).then(function () { if (window.__homeWorld) window.__FRC.prefetch(window.__FRC.at); }).catch(function (e) { plain(e && e.message); });
+    window.__frLate = function () { if (late) return; late = true; seq(['home_v3/sound.js?v=20261220quiet', 'home_v3/game_runner.js?v=20261220quiet', 'home_v3/eggs.js?v=20261220quiet']).catch(function (e) { console.warn('late scripts', e); }); };
+    Promise.all([three, first]).then(quiet).then(function () { try { window.__worldBoot(); } catch (e) { plain(e && e.message); return; } if (!window.__homeWorld) { plain('no world'); return; } return seq(['home_v3/game_layer.js?v=20261220quiet', 'home_v3/game_birds.js?v=20261220quiet', 'home_v3/five_rests.js?v=20261220quiet']); }).then(function () { if (window.__homeWorld) window.__FRC.prefetch(window.__FRC.at); }).catch(function (e) { plain(e && e.message); });
 })();
 </script>
 </body>
