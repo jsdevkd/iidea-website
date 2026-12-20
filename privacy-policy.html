@@ -13,8 +13,8 @@
     <link rel="icon" type="image/svg+xml" href="assets/images/idea_logo_black_svg_1.svg">
     <link rel="preconnect" href="https://fonts.googleapis.com">
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-    <link rel="stylesheet" href="assets/css/tokens.css?v=20261015release1">
-    <link rel="stylesheet" href="assets/css/style.css?v=20261015release1">
+    <link rel="stylesheet" href="assets/css/tokens.css?v=20261105home3d">
+    <link rel="stylesheet" href="assets/css/style.css?v=20261105home3d">
     <link href="https://fonts.googleapis.com/css2?family=Orbitron:wght@400;500;700;900&family=Rajdhani:wght@300;400;500;600;700&display=swap" rel="stylesheet">
 
     <!-- perf: device-capability tier. Runs before any engine boots; read by
@@ -34,9 +34,33 @@
             var lite = !full && (qa || sticky || cores <= 4 || mem <= 4 || save || !!reduce);
             w.__PERF = { lite: lite, tier: lite ? 0 : (cores >= 8 ? 2 : 1) };
             document.documentElement.classList.toggle('perf-lite', lite);
+            // Opening shell (CLAUDE.md 4.28): theme the first paint, but only when the
+            // opening will actually play (same rules as initLoader: ?loader=1|hold forces
+            // it; otherwise once per tab session and never under reduced motion).
+            var forced = /[?&]loader=(1|hold|quick|full)\b/.test(location.search), played = false, gm = null;
+            try { played = !!sessionStorage.getItem('iidea_loader_played'); } catch (e) {}
+            if (forced || (!played && !reduce)) {
+                try { gm = localStorage.getItem('gameMode'); } catch (e) {}
+                var dark = gm === null ? !(w.matchMedia && matchMedia('(prefers-color-scheme: light)').matches) : gm === 'true';
+                document.documentElement.setAttribute('data-ld-skin', dark ? 'dark' : 'light');
+            }
         } catch (e) { window.__PERF = { lite: false, tier: 1 }; }
     })();
     </script>
+    <!-- Opening shell: a flat themed screen with a hairline loading bar, painted before any
+         script runs, matching the opening's first frame. Only shown when the probe above set
+         data-ld-skin. initLoader removes it (html.ld-on) in the same frame the opening mounts;
+         the 6s fade is the no script failsafe (sibling of bodyRevealFailsafe in style.css). -->
+    <style id="ld-shell">
+        html[data-ld-skin]::before{content:"";position:fixed;top:0;right:0;bottom:0;left:0;z-index:99998;pointer-events:none;background:#050510;animation:ldShellOut .4s ease 6s forwards}
+        html[data-ld-skin]::after{content:"";position:fixed;left:0;bottom:0;z-index:99998;width:30%;height:2px;pointer-events:none;background:#00ffcc;animation:ldShellBar 1.4s cubic-bezier(.65,0,.35,1) infinite,ldShellOut .4s ease 6s forwards}
+        html[data-ld-skin="light"]::before{background:#f3f6fb}
+        html[data-ld-skin="light"]::after{background:#4361ee}
+        html.ld-on::before,html.ld-on::after{display:none}
+        @keyframes ldShellBar{from{transform:translateX(-100%)}to{transform:translateX(340%)}}
+        @keyframes ldShellOut{to{opacity:0;visibility:hidden}}
+    </style>
+    <noscript><style>html::before,html::after{display:none!important}</style></noscript>
     <script src="https://cdnjs.cloudflare.com/ajax/libs/gsap/3.12.5/gsap.min.js" defer></script>
     <script src="https://cdnjs.cloudflare.com/ajax/libs/gsap/3.12.5/ScrollTrigger.min.js" defer></script>
     <script src="https://cdnjs.cloudflare.com/ajax/libs/gsap/3.12.5/TextPlugin.min.js" defer></script>
@@ -81,18 +105,18 @@
     </main>
     <my-footer></my-footer>
 
-    <script src="assets/js/homeCanvas.js?v=20261015release1" defer></script>
-    <script src="assets/js/homeGame.js?v=20261015release1" defer></script>
-    <script src="assets/js/instrHero.js?v=20261015release1" defer></script>
-    <script src="assets/js/aboutPage.js?v=20261015release1" defer></script>
-    <script src="assets/js/components.js?v=20261015release1" defer></script>
-    <script src="assets/js/nav-canvas.js?v=20261015release1" defer></script>
-    <script src="assets/js/cursor.js?v=20261015release1" defer></script>
-    <script src="assets/js/site.js?v=20261015release1" defer></script>
-    <script src="assets/js/admPage.js?v=20261015release1" defer></script>
-    <script src="assets/js/popup.js?v=20261015release1" defer></script>
-    <script src="assets/js/mediaData.js?v=20261015release1" defer></script>
-    <script src="assets/js/mediaPage.js?v=20261015release1" defer></script>
-    <script src="assets/js/main.js?v=20261015release1" defer></script>
+    <script src="assets/js/homeCanvas.js?v=20261105home3d" defer></script>
+    <script src="assets/js/homeGame.js?v=20261105home3d" defer></script>
+    <script src="assets/js/instrHero.js?v=20261105home3d" defer></script>
+    <script src="assets/js/aboutPage.js?v=20261105home3d" defer></script>
+    <script src="assets/js/components.js?v=20261105home3d" defer></script>
+    <script src="assets/js/nav-canvas.js?v=20261105home3d" defer></script>
+    <script src="assets/js/cursor.js?v=20261105home3d" defer></script>
+    <script src="assets/js/site.js?v=20261105home3d" defer></script>
+    <script src="assets/js/admPage.js?v=20261105home3d" defer></script>
+    <script src="assets/js/popup.js?v=20261105home3d" defer></script>
+    <script src="assets/js/mediaData.js?v=20261105home3d" defer></script>
+    <script src="assets/js/mediaPage.js?v=20261105home3d" defer></script>
+    <script src="assets/js/main.js?v=20261105home3d" defer></script>
 </body>
 </html>

@@ -1188,9 +1188,9 @@ class ABSignalCanvas {
        locks to the top.
    Content is NEVER animated here — leaf elements belong to the
    _flowDissolve reveals; two scrubbed writers on one element
-   flicker.
+   flicker (see CLAUDE.md §4.12).
    Transforms go on .ab-stack-card ONLY — never the sticky wrap
-   Scrub-driven, so it reverses natively in
+   (CLAUDE.md §4.11). Scrub-driven, so it reverses natively in
    both scroll directions.
    ───────────────────────────────────────────────────────────────── */
 function _initDepthDissolve(container, gsap, ScrollTrigger) {

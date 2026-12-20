@@ -1,0 +1,83 @@
+/* Readability overrides for the home spike (owned by the readability agent, loaded by game_layer.js).
+   Evidence and numbers: home_v3/readability/REPORT.md.
+
+   One system with two parts, both made of the theme's own scrim colour (no new colours, no glow):
+   1. PLATES. Every run of HUD or label text that floats over the world sits on a plate: chips for single labels
+      (rail, pins, waypoint, cue, editor), a strip that fades out only past the text for the left hand blocks
+      (zone HUD, objective tracker, toast). Night 0.8 of #050510, day 0.9 of #f3f6fb. They replace text shadows.
+   2. PANELS. Stage copy over open sky keeps the gradient scrims. Copy over a busy part of the world (01 the city,
+      03 the island) sits on the stage 01 panel.
+   Small accent text by day uses #2a3fb8, the darker accent the page already uses for day eyebrows; #4361ee stays for
+   fills, borders and ticks. Size floors: running text 16 px desktop and 15 px phone, labels 11 px and 10 px.
+
+   Cascade: game_layer.js injects its own <style> after this file, so rules for its elements carry one extra type
+   selector (body ...) to win on specificity. !important only where an inline style or an existing !important
+   forces it (none so far). */
+
+body { --rd-plate: rgba(var(--scrim), 0.8); --rd-plate-0: rgba(var(--scrim), 0); --rd-acc: var(--accent); }
+body.light { --rd-plate: rgba(var(--scrim), 0.9); --rd-acc: #2a3fb8; }
+@media (prefers-reduced-transparency: reduce) { body, body.light { --rd-plate: rgb(var(--scrim)); } }
+@media (prefers-contrast: more) { body, body.light { --rd-plate: rgb(var(--scrim)); } }
+
+/* ── 1. Plates ─────────────────────────────────────────────────────────────────────────────────────────────── */
+/* left hand blocks: solid under the text, fading out over the last 32 px of padding (a longer fade reads as a smear
+   where a day plate crosses dark terrain) */
+html body .hud.tl { top: 10px; left: 8px; padding: 8px 42px 10px 10px;
+    background: linear-gradient(90deg, var(--rd-plate) 0, var(--rd-plate) calc(100% - 32px), var(--rd-plate-0) 100%); }
+html body .hudgame .obj, html body .g3-obj, html body .g3-toast { padding-right: 44px;
+    background: linear-gradient(90deg, var(--rd-plate) 0, var(--rd-plate) calc(100% - 32px), var(--rd-plate-0) 100%); }
+html body .hudgame .obj span, html body .g3-obj span, html body .g3-toast span { font-size: 11px; color: var(--rd-acc); }
+html body.light .hud { color: var(--rd-acc); }
+html body .hud button { background: var(--rd-plate); }
+
+/* chips */
+html body .rail a { font-size: 11px; }
+html body .rail a span { padding: 4px 8px; background: var(--rd-plate); }
+html body .rail a.on { color: var(--rd-acc); }
+html body .rail a.on i { background: var(--accent); }
+html body .rail a:hover, html body .rail a:focus-visible { opacity: 1; }
+html body .rail a:focus-visible span { opacity: 1; transform: none; }
+html body .cue { font-size: 11px; line-height: 1.3; padding: 5px 12px 0;
+    background: linear-gradient(var(--rd-plate), var(--rd-plate)) 0 0 / 100% calc(1.3em + 10px) no-repeat; }
+html body .wpt span { font-size: 11px; text-shadow: none; padding: 3px 7px; background: var(--rd-plate); }
+html body .g3-pin b, html body .g3-pin span { text-shadow: none; padding: 4px 8px; background: var(--rd-plate); }
+html body .g3-pin b { font-size: 11px; margin-top: 8px; }
+html body .g3-pin span { font-size: 11px; margin-top: 0; padding-top: 1px; }
+html body .g3-pin.edge b { background: rgb(var(--scrim)); }   /* edge markers run at 0.7 opacity: an opaque plate keeps them at 4.5:1 */
+html body .g3-ed-bar { font-size: 11px; }
+html body .g3-ed-bar > span { padding: 4px 8px; background: var(--rd-plate); }
+html body .g3-ed-bar > span:empty { display: none; }
+html body .g3-ed-bar b { color: var(--rd-acc); }
+html body .g3-ed-lbl { font-size: 11px; background: var(--rd-plate); }
+
+/* ── 2. Panels ─────────────────────────────────────────────────────────────────────────────────────────────── */
+.st[data-stage="3"] .copy { background: rgba(var(--scrim), 0.8); border: 1px solid var(--line); padding: 28px 32px;
+    -webkit-backdrop-filter: blur(4px); backdrop-filter: blur(4px); }
+.st[data-stage="3"] h2 { margin-bottom: 22px; }
+.st[data-stage="3"] p:last-child { margin-bottom: 0; }
+
+/* ── 3. Size floors for running text ──────────────────────────────────────────────────────────────────────── */
+.stats span, .card span { font-size: 16px; }
+.credits li span { font-size: 16px; }
+.cr-note { font-size: 16px; }
+
+@media (max-width: 767px) {
+    html body .g3-ed-bar { font-size: 10px; }
+    .st[data-stage="3"] .copy { padding: 18px 16px; }
+    .st[data-stage="3"] p { font-size: 16px; }                    /* 45 or more characters a line inside the panel */
+    .st[data-stage="1"] .stats span, .credits li span, .cr-note { font-size: 15px; }
+}
+/* Touch tablets (G12, A5-06): html.ph without Five rests, 768 px wide and up. The phone's tint (responsive.css section 8) stood at 0.45 by day and was off at
+   night, which left the hero paragraph at a median of 3.6 to 4.1 by day and a 10th percentile of 2.3 at night (768x1024, 820x1180), and the eyebrows of 02 and 04
+   at 3.4 to 4.4 (1024x768). The same tint, firmer: a calm ground under the words, ending just past them as on a phone. No new colour. */
+@media (min-width: 768px) {
+    html:root.ph:not(.five) body.light { --ta: 0.62; }
+    html:root.ph:not(.five) body:not(.light) { --ta: 0.6; }
+    html:root.ph:not(.five) body:not(.light) .scrim.t, html:root.ph:not(.five) body:not(.light) .scrim.l { display: block; }
+}
+/* phones (portrait uses the top scrim for every stage): by day the lead paragraph sat on 0.3 to 0.5 of the haze over
+   the palace. Hold the veil to the bottom of the copy block, then let the world through. */
+@media (max-width: 767px) and (max-aspect-ratio: 9/10) {
+    body.light .scrim.t { background: linear-gradient(180deg, rgba(var(--scrim), 0.92) 0%, rgba(var(--scrim), 0.82) 40%,
+        rgba(var(--scrim), 0.62) 52%, rgba(var(--scrim), 0) 66%); }
+}

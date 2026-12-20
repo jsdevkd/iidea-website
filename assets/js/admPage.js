@@ -391,10 +391,15 @@ class ADMVortex {
 
 
 /* ============================================================
-   initCountdown — live tick to the October 31, 2026 application deadline
+   initCountdown: live tick to the date in #adm-countdown's data-deadline.
+   Returns at once while that block is commented out of admissions.html,
+   which it is whenever no deadline is published (CLAUDE.md section 4.29).
    ============================================================ */
 function initCountdown(container) {
-    const DEADLINE = new Date('2026-10-31T23:59:59+05:30').getTime();
+    const clock = container.querySelector('#adm-countdown');
+    if (!clock) return;
+
+    const DEADLINE = new Date(clock.dataset.deadline).getTime();
     const START    = new Date('2026-01-01T00:00:00+05:30').getTime();
     const TOTAL    = DEADLINE - START;
 

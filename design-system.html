@@ -1,0 +1,1499 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<meta name="robots" content="noindex, nofollow">
+<title>iIDEA Design System</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Orbitron:wght@400;500;700;900&family=Rajdhani:wght@300;400;500;600;700&display=swap" rel="stylesheet">
+<style>
+/* ── Import site tokens ──────────────────────────────────────────── */
+:root {
+    --bg-void: #F3F6FB;
+    --bg-secondary: #FFFFFF;
+    --bg-tertiary: #E8EEF7;
+    --accent-primary: #4361ee;
+    --accent-secondary: #7209b7;
+    --accent-primary-dim: rgba(67, 97, 238, 0.10);
+    --accent-primary-mid: rgba(67, 97, 238, 0.40);
+    --accent-glow: rgba(67, 97, 238, 0.28);
+    --text-main: #0F172A;
+    --text-muted: #64748B;
+    --text-contrast: #FFFFFF;
+    --border-subtle: rgba(15, 23, 42, 0.08);
+    --border-strong: rgba(15, 23, 42, 0.18);
+    --glass-bg: rgba(0, 0, 0, 0.05);
+    --glass-blur: 10px;
+    --shadow-card: 0 20px 60px rgba(15, 23, 42, 0.08);
+    --success: #22c55e;
+    --success-dim: rgba(34, 197, 94, 0.10);
+    --error: #e53e3e;
+    --error-dim: rgba(229, 62, 62, 0.10);
+    --warning: #f59e0b;
+    --radius-sm: 4px;
+    --radius-md: 8px;
+    --radius-lg: 16px;
+    --radius-xl: 24px;
+    --radius-pill: 999px;
+    --transition-fast: 0.15s ease;
+    --transition-base: 0.3s ease;
+    --easing-pro: cubic-bezier(0.22, 1, 0.36, 1);
+    --transition-slow: 0.6s var(--easing-pro);
+    --font-head: 'Orbitron', sans-serif;
+    --font-body: 'Rajdhani', sans-serif;
+    --spacing-container: 5vw;
+    --z-header: 2000;
+    --z-overlay: 1500;
+}
+
+body.game-mode {
+    --bg-void: #050510;
+    --bg-secondary: #0c0c14;
+    --bg-tertiary: #141420;
+    --accent-primary: #00FFCC;
+    --accent-secondary: #FF00FF;
+    --accent-primary-dim: rgba(0, 255, 204, 0.10);
+    --accent-primary-mid: rgba(0, 255, 204, 0.40);
+    --accent-glow: rgba(0, 255, 204, 0.35);
+    --text-main: #FFFFFF;
+    --text-muted: #8892B0;
+    --border-subtle: rgba(255, 255, 255, 0.07);
+    --border-strong: rgba(255, 255, 255, 0.16);
+    --glass-bg: rgba(255, 255, 255, 0.05);
+    --shadow-card: 0 20px 60px rgba(0, 0, 0, 0.6);
+}
+
+/* ── Reset & Base ─────────────────────────────────────────────────── */
+*, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+
+body {
+    background: var(--bg-void);
+    color: var(--text-main);
+    font-family: var(--font-body);
+    font-size: 15px;
+    line-height: 1.6;
+    transition: background var(--transition-slow), color var(--transition-base);
+    min-height: 100vh;
+}
+
+/* ── Sticky Header ────────────────────────────────────────────────── */
+.ds-header {
+    position: sticky;
+    top: 0;
+    z-index: 100;
+    background: var(--bg-secondary);
+    border-bottom: 1px solid var(--border-strong);
+    padding: 0 clamp(20px, 5vw, 60px);
+    height: 64px;
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 20px;
+    backdrop-filter: blur(12px);
+    box-shadow: var(--shadow-card);
+    transition: background var(--transition-slow), border-color var(--transition-base);
+}
+
+.ds-logo {
+    font-family: var(--font-head);
+    font-size: 0.78rem;
+    font-weight: 700;
+    letter-spacing: 0.14em;
+    text-transform: uppercase;
+    color: var(--text-main);
+    display: flex;
+    align-items: center;
+    gap: 10px;
+}
+
+.ds-logo-dot {
+    width: 8px;
+    height: 8px;
+    border-radius: 50%;
+    background: var(--accent-primary);
+    display: inline-block;
+    transition: background var(--transition-base);
+}
+
+.ds-header-nav {
+    display: flex;
+    gap: 6px;
+    align-items: center;
+    flex-wrap: wrap;
+}
+
+.ds-nav-link {
+    font-family: var(--font-head);
+    font-size: 0.62rem;
+    letter-spacing: 0.1em;
+    text-transform: uppercase;
+    color: var(--text-muted);
+    text-decoration: none;
+    padding: 5px 10px;
+    border-radius: var(--radius-sm);
+    transition: color var(--transition-fast), background var(--transition-fast);
+}
+
+.ds-nav-link:hover {
+    color: var(--text-main);
+    background: var(--border-subtle);
+}
+
+/* ── Mode Toggle ──────────────────────────────────────────────────── */
+.mode-toggle {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    font-family: var(--font-head);
+    font-size: 0.62rem;
+    letter-spacing: 0.1em;
+    text-transform: uppercase;
+    color: var(--text-muted);
+    cursor: pointer;
+    background: none;
+    border: 1.5px solid var(--border-strong);
+    border-radius: var(--radius-pill);
+    padding: 6px 16px;
+    transition: all var(--transition-base);
+}
+
+.mode-toggle:hover {
+    border-color: var(--accent-primary);
+    color: var(--accent-primary);
+}
+
+.mode-toggle-pip {
+    width: 32px;
+    height: 18px;
+    background: var(--bg-tertiary);
+    border-radius: var(--radius-pill);
+    position: relative;
+    border: 1.5px solid var(--border-strong);
+    transition: background var(--transition-base);
+    flex-shrink: 0;
+}
+
+.mode-toggle-pip::after {
+    content: '';
+    position: absolute;
+    top: 2px;
+    left: 2px;
+    width: 10px;
+    height: 10px;
+    border-radius: 50%;
+    background: var(--text-muted);
+    transition: transform var(--transition-base), background var(--transition-base);
+}
+
+body.game-mode .mode-toggle-pip::after {
+    transform: translateX(14px);
+    background: var(--accent-primary);
+}
+
+body.game-mode .mode-toggle-pip {
+    background: var(--accent-primary-dim);
+    border-color: var(--accent-primary);
+}
+
+/* ── Layout ───────────────────────────────────────────────────────── */
+.ds-main {
+    max-width: 1200px;
+    margin: 0 auto;
+    padding: 60px clamp(20px, 5vw, 60px) 120px;
+    display: flex;
+    flex-direction: column;
+    gap: 80px;
+}
+
+/* ── Section Header ───────────────────────────────────────────────── */
+.ds-section-head {
+    display: flex;
+    align-items: baseline;
+    gap: 16px;
+    margin-bottom: 32px;
+    padding-bottom: 14px;
+    border-bottom: 1px solid var(--border-subtle);
+}
+
+.ds-section-num {
+    font-family: var(--font-head);
+    font-size: 0.58rem;
+    letter-spacing: 0.16em;
+    color: var(--accent-primary);
+    text-transform: uppercase;
+    font-weight: 700;
+}
+
+.ds-section-title {
+    font-family: var(--font-head);
+    font-size: 0.82rem;
+    letter-spacing: 0.14em;
+    text-transform: uppercase;
+    color: var(--text-main);
+    font-weight: 700;
+}
+
+.ds-section-desc {
+    font-size: 0.88rem;
+    color: var(--text-muted);
+    margin-left: auto;
+}
+
+/* ── COLOR PALETTE ────────────────────────────────────────────────── */
+.color-grid {
+    display: grid;
+    grid-template-columns: repeat(auto-fill, minmax(180px, 1fr));
+    gap: 16px;
+}
+
+.color-group-title {
+    font-family: var(--font-head);
+    font-size: 0.62rem;
+    letter-spacing: 0.14em;
+    text-transform: uppercase;
+    color: var(--text-muted);
+    margin: 28px 0 12px;
+}
+
+.color-group-title:first-child { margin-top: 0; }
+
+.swatch {
+    border-radius: var(--radius-lg);
+    overflow: hidden;
+    border: 1px solid var(--border-subtle);
+    background: var(--bg-secondary);
+    box-shadow: var(--shadow-card);
+    transition: transform var(--transition-fast), box-shadow var(--transition-fast);
+}
+
+.swatch:hover {
+    transform: translateY(-3px);
+    box-shadow: 0 24px 48px rgba(0,0,0,0.12);
+}
+
+.swatch-color {
+    height: 88px;
+    width: 100%;
+    position: relative;
+}
+
+.swatch-color::after {
+    content: '';
+    position: absolute;
+    inset: 0;
+    background: linear-gradient(135deg, rgba(255,255,255,0.08) 0%, transparent 60%);
+    border-radius: 0;
+}
+
+.swatch-body {
+    padding: 12px 14px;
+}
+
+.swatch-name {
+    font-family: var(--font-head);
+    font-size: 0.6rem;
+    letter-spacing: 0.1em;
+    text-transform: uppercase;
+    color: var(--text-main);
+    font-weight: 700;
+    margin-bottom: 4px;
+}
+
+.swatch-var {
+    font-size: 0.75rem;
+    color: var(--text-muted);
+    font-family: monospace;
+    margin-bottom: 2px;
+}
+
+.swatch-hex {
+    font-size: 0.72rem;
+    color: var(--text-muted);
+    font-family: monospace;
+}
+
+.swatch-usage {
+    font-size: 0.68rem;
+    color: var(--text-muted);
+    margin-top: 4px;
+    opacity: 0.8;
+}
+
+/* ── TYPOGRAPHY ───────────────────────────────────────────────────── */
+.type-grid {
+    display: flex;
+    flex-direction: column;
+    gap: 0;
+}
+
+.type-row {
+    display: grid;
+    grid-template-columns: 160px 1fr 140px;
+    align-items: center;
+    gap: 24px;
+    padding: 20px 0;
+    border-bottom: 1px solid var(--border-subtle);
+}
+
+.type-row:last-child { border-bottom: none; }
+
+.type-meta {
+    display: flex;
+    flex-direction: column;
+    gap: 3px;
+}
+
+.type-label {
+    font-family: var(--font-head);
+    font-size: 0.6rem;
+    letter-spacing: 0.12em;
+    text-transform: uppercase;
+    color: var(--text-muted);
+}
+
+.type-spec {
+    font-size: 0.72rem;
+    color: var(--accent-primary);
+    font-family: monospace;
+}
+
+.type-sample { color: var(--text-main); }
+
+.type-tag {
+    font-size: 0.68rem;
+    color: var(--text-muted);
+    text-align: right;
+    font-family: monospace;
+}
+
+/* Font family rows */
+.font-family-row {
+    display: flex;
+    align-items: center;
+    gap: 20px;
+    padding: 18px 0;
+    border-bottom: 1px solid var(--border-subtle);
+}
+
+.font-name {
+    font-family: var(--font-head);
+    font-size: 0.6rem;
+    letter-spacing: 0.12em;
+    text-transform: uppercase;
+    color: var(--text-muted);
+    width: 160px;
+    flex-shrink: 0;
+}
+
+.font-sample {
+    font-size: 1.2rem;
+    color: var(--text-main);
+}
+
+.font-weights {
+    margin-left: auto;
+    display: flex;
+    gap: 8px;
+    flex-wrap: wrap;
+}
+
+.font-weight-chip {
+    font-size: 0.62rem;
+    padding: 2px 8px;
+    border-radius: var(--radius-pill);
+    background: var(--accent-primary-dim);
+    color: var(--accent-primary);
+    font-family: monospace;
+}
+
+/* ── BUTTONS ──────────────────────────────────────────────────────── */
+.btn-gallery {
+    display: flex;
+    flex-direction: column;
+    gap: 32px;
+}
+
+.btn-row {
+    display: flex;
+    flex-direction: column;
+    gap: 12px;
+}
+
+.btn-row-label {
+    font-family: var(--font-head);
+    font-size: 0.6rem;
+    letter-spacing: 0.14em;
+    text-transform: uppercase;
+    color: var(--text-muted);
+    padding-bottom: 10px;
+    border-bottom: 1px solid var(--border-subtle);
+}
+
+.btn-variants {
+    display: flex;
+    align-items: center;
+    flex-wrap: wrap;
+    gap: 12px;
+}
+
+/* Unified button base (matches site's style.css) */
+.btn {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    gap: 8px;
+    padding: 11px 28px;
+    font-family: var(--font-head);
+    font-size: 0.85rem;
+    font-weight: 600;
+    letter-spacing: 0.08em;
+    text-transform: uppercase;
+    border: 1.5px solid transparent;
+    border-radius: var(--radius-md);
+    cursor: pointer;
+    text-decoration: none;
+    transition: all var(--transition-base);
+    position: relative;
+    overflow: hidden;
+    white-space: nowrap;
+    line-height: 1;
+}
+
+.btn.btn-primary {
+    background: var(--accent-primary);
+    border-color: var(--accent-primary);
+    color: var(--text-contrast);
+    box-shadow: 0 4px 20px var(--accent-glow);
+}
+
+.btn.btn-primary:hover {
+    transform: translateY(-2px);
+    box-shadow: 0 8px 32px var(--accent-glow);
+    filter: brightness(1.12);
+    color: var(--text-contrast);
+}
+
+.btn.btn-outline {
+    background: transparent;
+    border-color: var(--accent-primary);
+    color: var(--accent-primary);
+}
+
+.btn.btn-outline:hover {
+    background: var(--accent-primary-dim);
+    box-shadow: 4px 4px 0 var(--accent-primary);
+    transform: translate(-2px, -2px);
+}
+
+.btn.btn-ghost {
+    background: transparent;
+    border-color: var(--border-subtle);
+    color: var(--text-muted);
+}
+
+.btn.btn-ghost:hover {
+    background: var(--border-subtle);
+    border-color: var(--border-strong);
+    color: var(--text-main);
+}
+
+.btn.btn-danger {
+    background: var(--error);
+    border-color: var(--error);
+    color: var(--text-contrast);
+    box-shadow: 0 4px 20px var(--error-dim);
+}
+
+.btn.btn-danger:hover {
+    transform: translateY(-2px);
+    filter: brightness(1.1);
+    box-shadow: 0 8px 28px var(--error-dim);
+}
+
+.btn.btn-pill { border-radius: var(--radius-pill); }
+
+.btn.btn-sm { padding: 7px 18px; font-size: 0.74rem; }
+.btn.btn-lg { padding: 15px 40px; font-size: 0.95rem; }
+
+.btn:disabled, .btn[aria-disabled="true"] {
+    opacity: 0.45;
+    pointer-events: none;
+    cursor: not-allowed;
+}
+
+.btn-spec-table {
+    margin-top: 20px;
+    width: 100%;
+    border-collapse: collapse;
+    font-size: 0.8rem;
+}
+
+.btn-spec-table th {
+    text-align: left;
+    padding: 8px 14px;
+    font-family: var(--font-head);
+    font-size: 0.58rem;
+    letter-spacing: 0.12em;
+    text-transform: uppercase;
+    color: var(--text-muted);
+    border-bottom: 1px solid var(--border-strong);
+}
+
+.btn-spec-table td {
+    padding: 10px 14px;
+    border-bottom: 1px solid var(--border-subtle);
+    color: var(--text-main);
+    vertical-align: middle;
+}
+
+.btn-spec-table td:nth-child(2) {
+    font-family: monospace;
+    color: var(--accent-primary);
+    font-size: 0.76rem;
+}
+
+.btn-spec-table td:nth-child(3) {
+    font-family: monospace;
+    font-size: 0.72rem;
+    color: var(--text-muted);
+}
+
+/* ── SPACING & RADIUS ─────────────────────────────────────────────── */
+.spacing-grid {
+    display: flex;
+    flex-direction: column;
+    gap: 14px;
+}
+
+.spacing-row {
+    display: flex;
+    align-items: center;
+    gap: 16px;
+}
+
+.spacing-bar-wrap {
+    flex: 1;
+    height: 28px;
+    display: flex;
+    align-items: center;
+}
+
+.spacing-bar {
+    height: 100%;
+    background: var(--accent-primary-dim);
+    border: 1px solid var(--accent-primary);
+    border-radius: var(--radius-sm);
+    min-width: 2px;
+    transition: background var(--transition-base), border-color var(--transition-base);
+}
+
+.spacing-label {
+    font-family: var(--font-head);
+    font-size: 0.6rem;
+    letter-spacing: 0.1em;
+    text-transform: uppercase;
+    color: var(--text-muted);
+    width: 80px;
+    flex-shrink: 0;
+}
+
+.spacing-value {
+    font-family: monospace;
+    font-size: 0.75rem;
+    color: var(--accent-primary);
+    width: 50px;
+    text-align: right;
+    flex-shrink: 0;
+}
+
+.radius-grid {
+    display: flex;
+    gap: 20px;
+    flex-wrap: wrap;
+    align-items: flex-end;
+    margin-top: 24px;
+}
+
+.radius-demo {
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    gap: 10px;
+}
+
+.radius-box {
+    width: 72px;
+    height: 72px;
+    background: var(--accent-primary-dim);
+    border: 1.5px solid var(--accent-primary);
+    transition: background var(--transition-base), border-color var(--transition-base);
+}
+
+.radius-name {
+    font-family: var(--font-head);
+    font-size: 0.58rem;
+    letter-spacing: 0.1em;
+    text-transform: uppercase;
+    color: var(--text-muted);
+    text-align: center;
+}
+
+.radius-val {
+    font-family: monospace;
+    font-size: 0.72rem;
+    color: var(--accent-primary);
+}
+
+/* ── CARDS & GLASS ────────────────────────────────────────────────── */
+.card-gallery {
+    display: grid;
+    grid-template-columns: repeat(auto-fill, minmax(280px, 1fr));
+    gap: 20px;
+}
+
+.ds-card {
+    background: var(--bg-secondary);
+    border-radius: var(--radius-lg);
+    padding: 28px;
+    border: 1px solid var(--border-subtle);
+    box-shadow: var(--shadow-card);
+    transition: all var(--transition-base);
+}
+
+.ds-card:hover {
+    transform: translateY(-4px);
+    box-shadow: 0 28px 72px rgba(0,0,0,0.12);
+    border-color: var(--border-strong);
+}
+
+.ds-card-glass {
+    background: var(--glass-bg);
+    backdrop-filter: blur(var(--glass-blur));
+    border-radius: var(--radius-lg);
+    padding: 28px;
+    border: 1px solid var(--border-strong);
+    transition: all var(--transition-base);
+}
+
+.ds-card-accent {
+    background: var(--accent-primary-dim);
+    border-radius: var(--radius-lg);
+    padding: 28px;
+    border: 1px solid var(--accent-primary);
+    transition: all var(--transition-base);
+}
+
+.ds-card-title {
+    font-family: var(--font-head);
+    font-size: 0.72rem;
+    letter-spacing: 0.12em;
+    text-transform: uppercase;
+    color: var(--text-main);
+    font-weight: 700;
+    margin-bottom: 8px;
+}
+
+.ds-card-label {
+    font-family: var(--font-head);
+    font-size: 0.56rem;
+    letter-spacing: 0.14em;
+    text-transform: uppercase;
+    color: var(--accent-primary);
+    margin-bottom: 14px;
+}
+
+.ds-card-body {
+    font-size: 0.88rem;
+    color: var(--text-muted);
+    line-height: 1.6;
+}
+
+/* Status badges */
+.badge-row {
+    display: flex;
+    gap: 10px;
+    flex-wrap: wrap;
+    margin-top: 16px;
+}
+
+.badge {
+    font-family: var(--font-head);
+    font-size: 0.58rem;
+    letter-spacing: 0.1em;
+    text-transform: uppercase;
+    padding: 4px 12px;
+    border-radius: var(--radius-pill);
+    font-weight: 700;
+}
+
+.badge-success { background: var(--success-dim); color: var(--success); }
+.badge-error   { background: var(--error-dim);   color: var(--error);   }
+.badge-warning { background: rgba(245,158,11,0.12); color: var(--warning); }
+.badge-info    { background: var(--accent-primary-dim); color: var(--accent-primary); }
+
+/* ── FORM ELEMENTS ────────────────────────────────────────────────── */
+.form-gallery {
+    display: grid;
+    grid-template-columns: repeat(auto-fill, minmax(280px, 1fr));
+    gap: 20px;
+    align-items: start;
+}
+
+.ds-field {
+    display: flex;
+    flex-direction: column;
+    gap: 8px;
+}
+
+.ds-label {
+    font-family: var(--font-head);
+    font-size: 0.62rem;
+    letter-spacing: 0.12em;
+    text-transform: uppercase;
+    color: var(--text-muted);
+}
+
+.ds-input {
+    width: 100%;
+    padding: 12px 16px;
+    background: var(--bg-tertiary);
+    border: 1.5px solid var(--border-strong);
+    border-radius: var(--radius-md);
+    color: var(--text-main);
+    font-family: var(--font-body);
+    font-size: 0.92rem;
+    transition: border-color var(--transition-fast), box-shadow var(--transition-fast);
+    outline: none;
+    -webkit-appearance: none;
+}
+
+.ds-input::placeholder { color: var(--text-muted); opacity: 0.6; }
+
+.ds-input:focus {
+    border-color: var(--accent-primary);
+    box-shadow: 0 0 0 3px var(--accent-primary-dim);
+}
+
+.ds-input:invalid:not(:placeholder-shown) {
+    border-color: var(--error);
+    box-shadow: 0 0 0 3px var(--error-dim);
+}
+
+.ds-select {
+    width: 100%;
+    padding: 12px 16px;
+    background: var(--bg-tertiary);
+    border: 1.5px solid var(--border-strong);
+    border-radius: var(--radius-md);
+    color: var(--text-main);
+    font-family: var(--font-body);
+    font-size: 0.92rem;
+    transition: border-color var(--transition-fast);
+    outline: none;
+    cursor: pointer;
+    -webkit-appearance: none;
+    background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='12' height='8' viewBox='0 0 12 8'%3E%3Cpath d='M1 1l5 5 5-5' stroke='%2364748B' stroke-width='1.5' fill='none' stroke-linecap='round'/%3E%3C/svg%3E");
+    background-repeat: no-repeat;
+    background-position: right 14px center;
+    padding-right: 36px;
+}
+
+.ds-select:focus { border-color: var(--accent-primary); }
+
+.ds-textarea {
+    width: 100%;
+    padding: 12px 16px;
+    background: var(--bg-tertiary);
+    border: 1.5px solid var(--border-strong);
+    border-radius: var(--radius-md);
+    color: var(--text-main);
+    font-family: var(--font-body);
+    font-size: 0.92rem;
+    transition: border-color var(--transition-fast), box-shadow var(--transition-fast);
+    outline: none;
+    resize: vertical;
+    min-height: 100px;
+}
+
+.ds-textarea:focus {
+    border-color: var(--accent-primary);
+    box-shadow: 0 0 0 3px var(--accent-primary-dim);
+}
+
+/* ── Z-INDEX & MOTION ─────────────────────────────────────────────── */
+.z-stack {
+    display: flex;
+    flex-direction: column-reverse;
+    gap: 4px;
+    max-width: 500px;
+}
+
+.z-layer {
+    padding: 14px 20px;
+    border-radius: var(--radius-md);
+    border: 1px solid var(--border-subtle);
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    background: var(--bg-secondary);
+    transition: all var(--transition-fast);
+}
+
+.z-layer:hover { border-color: var(--accent-primary); }
+
+.z-layer:nth-child(1) { margin-left: 0;    background: var(--bg-secondary); }
+.z-layer:nth-child(2) { margin-left: 24px; background: var(--bg-tertiary); }
+.z-layer:nth-child(3) { margin-left: 48px; background: var(--accent-primary-dim); }
+.z-layer:nth-child(4) { margin-left: 72px; background: var(--accent-primary-dim); }
+
+.z-name {
+    font-family: var(--font-head);
+    font-size: 0.62rem;
+    letter-spacing: 0.1em;
+    text-transform: uppercase;
+    color: var(--text-main);
+}
+
+.z-val {
+    font-family: monospace;
+    font-size: 0.72rem;
+    color: var(--accent-primary);
+}
+
+.motion-grid {
+    display: grid;
+    grid-template-columns: repeat(auto-fill, minmax(220px, 1fr));
+    gap: 16px;
+    margin-top: 24px;
+}
+
+.motion-card {
+    background: var(--bg-secondary);
+    border: 1px solid var(--border-subtle);
+    border-radius: var(--radius-lg);
+    padding: 20px;
+    cursor: pointer;
+}
+
+.motion-card:hover .motion-dot {
+    animation: motion-demo 1s var(--easing-pro);
+}
+
+@keyframes motion-demo {
+    0%   { transform: translateX(0); }
+    50%  { transform: translateX(60px); }
+    100% { transform: translateX(0); }
+}
+
+.motion-dot {
+    width: 16px;
+    height: 16px;
+    border-radius: 50%;
+    background: var(--accent-primary);
+    margin-bottom: 14px;
+    transition: background var(--transition-base);
+}
+
+.motion-name {
+    font-family: var(--font-head);
+    font-size: 0.6rem;
+    letter-spacing: 0.1em;
+    text-transform: uppercase;
+    color: var(--text-main);
+    margin-bottom: 4px;
+}
+
+.motion-val {
+    font-family: monospace;
+    font-size: 0.72rem;
+    color: var(--accent-primary);
+    margin-bottom: 4px;
+}
+
+.motion-desc {
+    font-size: 0.75rem;
+    color: var(--text-muted);
+}
+
+/* ── Responsive ───────────────────────────────────────────────────── */
+@media (max-width: 700px) {
+    .type-row { grid-template-columns: 120px 1fr; }
+    .type-tag { display: none; }
+    .ds-header-nav { display: none; }
+}
+
+@media (max-width: 480px) {
+    .color-grid { grid-template-columns: repeat(2, 1fr); }
+    .radius-grid { gap: 12px; }
+    .radius-box { width: 56px; height: 56px; }
+}
+</style>
+</head>
+<body>
+
+<!-- ═══════════════════════════ HEADER ═══════════════════════════════ -->
+<header class="ds-header">
+    <div class="ds-logo">
+        <span class="ds-logo-dot"></span>
+        iIDEA / Design System
+    </div>
+
+    <nav class="ds-header-nav">
+        <a href="#colors"    class="ds-nav-link">Colors</a>
+        <a href="#type"      class="ds-nav-link">Typography</a>
+        <a href="#buttons"   class="ds-nav-link">Buttons</a>
+        <a href="#spacing"   class="ds-nav-link">Spacing</a>
+        <a href="#cards"     class="ds-nav-link">Cards</a>
+        <a href="#forms"     class="ds-nav-link">Forms</a>
+        <a href="#motion"    class="ds-nav-link">Motion</a>
+    </nav>
+
+    <button class="mode-toggle" id="modeToggle" onclick="document.body.classList.toggle('game-mode'); this.querySelector('.mode-label').textContent = document.body.classList.contains('game-mode') ? 'Game Mode' : 'Light Mode';">
+        <span class="mode-toggle-pip"></span>
+        <span class="mode-label">Light Mode</span>
+    </button>
+</header>
+
+<main class="ds-main">
+
+    <!-- ══════════════ 01 · COLOR PALETTE ══════════════ -->
+    <section id="colors">
+        <div class="ds-section-head">
+            <span class="ds-section-num">01</span>
+            <span class="ds-section-title">Color Palette</span>
+            <span class="ds-section-desc">All tokens switch automatically when Game Mode is toggled</span>
+        </div>
+
+        <p class="color-group-title">Backgrounds</p>
+        <div class="color-grid">
+            <div class="swatch">
+                <div class="swatch-color" style="background:var(--bg-void)"></div>
+                <div class="swatch-body">
+                    <div class="swatch-name">BG Void</div>
+                    <div class="swatch-var">--bg-void</div>
+                    <div class="swatch-hex">Light: #F3F6FB · Dark: #050510</div>
+                    <div class="swatch-usage">Page base background</div>
+                </div>
+            </div>
+            <div class="swatch">
+                <div class="swatch-color" style="background:var(--bg-secondary)"></div>
+                <div class="swatch-body">
+                    <div class="swatch-name">BG Secondary</div>
+                    <div class="swatch-var">--bg-secondary</div>
+                    <div class="swatch-hex">Light: #FFFFFF · Dark: #0c0c14</div>
+                    <div class="swatch-usage">Cards, panels, nav</div>
+                </div>
+            </div>
+            <div class="swatch">
+                <div class="swatch-color" style="background:var(--bg-tertiary)"></div>
+                <div class="swatch-body">
+                    <div class="swatch-name">BG Tertiary</div>
+                    <div class="swatch-var">--bg-tertiary</div>
+                    <div class="swatch-hex">Light: #E8EEF7 · Dark: #141420</div>
+                    <div class="swatch-usage">Inputs, raised surfaces</div>
+                </div>
+            </div>
+        </div>
+
+        <p class="color-group-title">Accents</p>
+        <div class="color-grid">
+            <div class="swatch">
+                <div class="swatch-color" style="background:var(--accent-primary)"></div>
+                <div class="swatch-body">
+                    <div class="swatch-name">Accent Primary</div>
+                    <div class="swatch-var">--accent-primary</div>
+                    <div class="swatch-hex">Light: #4361ee · Dark: #00FFCC</div>
+                    <div class="swatch-usage">CTAs, links, active states</div>
+                </div>
+            </div>
+            <div class="swatch">
+                <div class="swatch-color" style="background:var(--accent-secondary)"></div>
+                <div class="swatch-body">
+                    <div class="swatch-name">Accent Secondary</div>
+                    <div class="swatch-var">--accent-secondary</div>
+                    <div class="swatch-hex">Light: #7209b7 · Dark: #FF00FF</div>
+                    <div class="swatch-usage">Gradients, hover accents</div>
+                </div>
+            </div>
+            <div class="swatch">
+                <div class="swatch-color" style="background:var(--accent-primary-dim)"></div>
+                <div class="swatch-body">
+                    <div class="swatch-name">Accent Dim</div>
+                    <div class="swatch-var">--accent-primary-dim</div>
+                    <div class="swatch-hex">10% opacity accent</div>
+                    <div class="swatch-usage">Tinted surfaces, hover bg</div>
+                </div>
+            </div>
+            <div class="swatch">
+                <div class="swatch-color" style="background:var(--accent-glow)"></div>
+                <div class="swatch-body">
+                    <div class="swatch-name">Accent Glow</div>
+                    <div class="swatch-var">--accent-glow</div>
+                    <div class="swatch-hex">28–35% opacity accent</div>
+                    <div class="swatch-usage">Box-shadow glow on buttons</div>
+                </div>
+            </div>
+        </div>
+
+        <p class="color-group-title">Text</p>
+        <div class="color-grid">
+            <div class="swatch">
+                <div class="swatch-color" style="background:var(--text-main)"></div>
+                <div class="swatch-body">
+                    <div class="swatch-name">Text Main</div>
+                    <div class="swatch-var">--text-main</div>
+                    <div class="swatch-hex">Light: #0F172A · Dark: #FFFFFF</div>
+                    <div class="swatch-usage">Headings, body copy</div>
+                </div>
+            </div>
+            <div class="swatch">
+                <div class="swatch-color" style="background:var(--text-muted)"></div>
+                <div class="swatch-body">
+                    <div class="swatch-name">Text Muted</div>
+                    <div class="swatch-var">--text-muted</div>
+                    <div class="swatch-hex">Light: #64748B · Dark: #8892B0</div>
+                    <div class="swatch-usage">Secondary labels, captions</div>
+                </div>
+            </div>
+            <div class="swatch">
+                <div class="swatch-color" style="background:#FFFFFF; outline: 1px solid var(--border-subtle);"></div>
+                <div class="swatch-body">
+                    <div class="swatch-name">Text Contrast</div>
+                    <div class="swatch-var">--text-contrast</div>
+                    <div class="swatch-hex">Always: #FFFFFF</div>
+                    <div class="swatch-usage">Text on colored backgrounds</div>
+                </div>
+            </div>
+        </div>
+
+        <p class="color-group-title">Borders & Glass</p>
+        <div class="color-grid">
+            <div class="swatch">
+                <div class="swatch-color" style="background:var(--border-subtle)"></div>
+                <div class="swatch-body">
+                    <div class="swatch-name">Border Subtle</div>
+                    <div class="swatch-var">--border-subtle</div>
+                    <div class="swatch-hex">Light: rgba(15,23,42,0.08)</div>
+                    <div class="swatch-usage">Section dividers, card edges</div>
+                </div>
+            </div>
+            <div class="swatch">
+                <div class="swatch-color" style="background:var(--border-strong)"></div>
+                <div class="swatch-body">
+                    <div class="swatch-name">Border Strong</div>
+                    <div class="swatch-var">--border-strong</div>
+                    <div class="swatch-hex">Light: rgba(15,23,42,0.18)</div>
+                    <div class="swatch-usage">Inputs, emphasis borders</div>
+                </div>
+            </div>
+            <div class="swatch">
+                <div class="swatch-color" style="background:var(--glass-bg); backdrop-filter:blur(var(--glass-blur));"></div>
+                <div class="swatch-body">
+                    <div class="swatch-name">Glass BG</div>
+                    <div class="swatch-var">--glass-bg</div>
+                    <div class="swatch-hex">Light: rgba(0,0,0,0.05)</div>
+                    <div class="swatch-usage">Frosted glass overlays</div>
+                </div>
+            </div>
+        </div>
+
+        <p class="color-group-title">Status Colors</p>
+        <div class="color-grid">
+            <div class="swatch">
+                <div class="swatch-color" style="background:var(--success)"></div>
+                <div class="swatch-body">
+                    <div class="swatch-name">Success</div>
+                    <div class="swatch-var">--success</div>
+                    <div class="swatch-hex">#22c55e</div>
+                    <div class="swatch-usage">Form success, confirmation</div>
+                </div>
+            </div>
+            <div class="swatch">
+                <div class="swatch-color" style="background:var(--error)"></div>
+                <div class="swatch-body">
+                    <div class="swatch-name">Error</div>
+                    <div class="swatch-var">--error</div>
+                    <div class="swatch-hex">#e53e3e</div>
+                    <div class="swatch-usage">Validation errors</div>
+                </div>
+            </div>
+            <div class="swatch">
+                <div class="swatch-color" style="background:var(--warning)"></div>
+                <div class="swatch-body">
+                    <div class="swatch-name">Warning</div>
+                    <div class="swatch-var">--warning</div>
+                    <div class="swatch-hex">#f59e0b</div>
+                    <div class="swatch-usage">Caution states</div>
+                </div>
+            </div>
+        </div>
+    </section>
+
+    <!-- ══════════════ 02 · TYPOGRAPHY ══════════════ -->
+    <section id="type">
+        <div class="ds-section-head">
+            <span class="ds-section-num">02</span>
+            <span class="ds-section-title">Typography</span>
+            <span class="ds-section-desc">Orbitron (headings) · Rajdhani (body)</span>
+        </div>
+
+        <div class="font-family-row" style="border-top:1px solid var(--border-subtle);">
+            <span class="font-name">Orbitron</span>
+            <span class="font-sample" style="font-family:var(--font-head); font-size:1.4rem;">iIDEA Gaming Institute</span>
+            <div class="font-weights">
+                <span class="font-weight-chip">400</span>
+                <span class="font-weight-chip">500</span>
+                <span class="font-weight-chip">700</span>
+                <span class="font-weight-chip">900</span>
+            </div>
+        </div>
+
+        <div class="font-family-row">
+            <span class="font-name">Rajdhani</span>
+            <span class="font-sample" style="font-family:var(--font-body); font-size:1.4rem;">Design & Entertainment Arts</span>
+            <div class="font-weights">
+                <span class="font-weight-chip">300</span>
+                <span class="font-weight-chip">400</span>
+                <span class="font-weight-chip">500</span>
+                <span class="font-weight-chip">600</span>
+                <span class="font-weight-chip">700</span>
+            </div>
+        </div>
+
+        <div class="font-family-row">
+            <span class="font-name">Monospace</span>
+            <span class="font-sample" style="font-family:monospace; font-size:1rem;">--accent-primary: #4361ee;</span>
+            <div class="font-weights">
+                <span class="font-weight-chip">system</span>
+            </div>
+        </div>
+
+        <br>
+        <div class="type-grid">
+            <div class="type-row">
+                <div class="type-meta">
+                    <span class="type-label">Hero Title</span>
+                    <span class="type-spec">clamp(4rem, 10vw, 9rem)</span>
+                </div>
+                <span class="type-sample" style="font-family:var(--font-head); font-size:clamp(2rem,5vw,4rem); font-weight:900; line-height:1;">iIDEA</span>
+                <span class="type-tag">Orbitron 900</span>
+            </div>
+            <div class="type-row">
+                <div class="type-meta">
+                    <span class="type-label">Display</span>
+                    <span class="type-spec">clamp(2.4rem, 8vw, 9rem)</span>
+                </div>
+                <span class="type-sample" style="font-family:var(--font-head); font-size:clamp(1.6rem,3.5vw,3rem); font-weight:700; line-height:1.1;">Design. Create. Ship.</span>
+                <span class="type-tag">Orbitron 700</span>
+            </div>
+            <div class="type-row">
+                <div class="type-meta">
+                    <span class="type-label">Heading 1</span>
+                    <span class="type-spec">clamp(2rem, 4vw, 3.8rem)</span>
+                </div>
+                <span class="type-sample" style="font-family:var(--font-head); font-size:1.8rem; font-weight:700;">Section Heading</span>
+                <span class="type-tag">Orbitron 700</span>
+            </div>
+            <div class="type-row">
+                <div class="type-meta">
+                    <span class="type-label">Heading 2</span>
+                    <span class="type-spec">1.4rem</span>
+                </div>
+                <span class="type-sample" style="font-family:var(--font-head); font-size:1.4rem; font-weight:500;">Sub-Section Title</span>
+                <span class="type-tag">Orbitron 500</span>
+            </div>
+            <div class="type-row">
+                <div class="type-meta">
+                    <span class="type-label">Label / Tag</span>
+                    <span class="type-spec">0.62rem · LS 0.14em</span>
+                </div>
+                <span class="type-sample" style="font-family:var(--font-head); font-size:0.62rem; letter-spacing:0.14em; text-transform:uppercase; font-weight:700;">CATEGORY TAG</span>
+                <span class="type-tag">Orbitron 700 CAPS</span>
+            </div>
+            <div class="type-row">
+                <div class="type-meta">
+                    <span class="type-label">Body Large</span>
+                    <span class="type-spec">1.15rem</span>
+                </div>
+                <span class="type-sample" style="font-family:var(--font-body); font-size:1.15rem; font-weight:400;">The world's most ambitious game design program. Built by industry veterans.</span>
+                <span class="type-tag">Rajdhani 400</span>
+            </div>
+            <div class="type-row">
+                <div class="type-meta">
+                    <span class="type-label">Body Base</span>
+                    <span class="type-spec">0.92–1rem</span>
+                </div>
+                <span class="type-sample" style="font-family:var(--font-body); font-size:0.92rem; color:var(--text-muted);">Our curriculum is designed around shipped titles and real production pipelines — not theory.</span>
+                <span class="type-tag">Rajdhani 400 muted</span>
+            </div>
+            <div class="type-row">
+                <div class="type-meta">
+                    <span class="type-label">Caption</span>
+                    <span class="type-spec">0.72rem</span>
+                </div>
+                <span class="type-sample" style="font-family:var(--font-body); font-size:0.72rem; color:var(--text-muted);">Applications open · Limited cohort of 20 students</span>
+                <span class="type-tag">Rajdhani 400 muted</span>
+            </div>
+        </div>
+    </section>
+
+    <!-- ══════════════ 03 · BUTTONS ══════════════ -->
+    <section id="buttons">
+        <div class="ds-section-head">
+            <span class="ds-section-num">03</span>
+            <span class="ds-section-title">Buttons</span>
+            <span class="ds-section-desc">Combine: class="btn btn-primary btn-lg"</span>
+        </div>
+
+        <div class="btn-gallery">
+            <div class="btn-row">
+                <div class="btn-row-label">Variants — hover to preview interaction</div>
+                <div class="btn-variants">
+                    <a href="#" class="btn btn-primary">Primary</a>
+                    <a href="#" class="btn btn-outline">Outline</a>
+                    <a href="#" class="btn btn-ghost">Ghost</a>
+                    <a href="#" class="btn btn-danger">Danger</a>
+                    <a href="#" class="btn btn-primary btn-pill">Primary Pill</a>
+                    <a href="#" class="btn btn-outline btn-pill">Outline Pill</a>
+                </div>
+            </div>
+
+            <div class="btn-row">
+                <div class="btn-row-label">Sizes</div>
+                <div class="btn-variants">
+                    <a href="#" class="btn btn-primary btn-sm">Small</a>
+                    <a href="#" class="btn btn-primary">Base</a>
+                    <a href="#" class="btn btn-primary btn-lg">Large</a>
+                    <a href="#" class="btn btn-outline btn-sm">SM Outline</a>
+                    <a href="#" class="btn btn-outline">Base Outline</a>
+                    <a href="#" class="btn btn-outline btn-lg">LG Outline</a>
+                </div>
+            </div>
+
+            <div class="btn-row">
+                <div class="btn-row-label">States</div>
+                <div class="btn-variants">
+                    <a href="#" class="btn btn-primary">Default</a>
+                    <button class="btn btn-primary" disabled>Disabled</button>
+                    <button class="btn btn-outline" disabled>Disabled Outline</button>
+                    <button class="btn btn-ghost" disabled>Disabled Ghost</button>
+                </div>
+            </div>
+        </div>
+
+        <table class="btn-spec-table">
+            <thead>
+                <tr>
+                    <th>Class</th>
+                    <th>Key CSS Properties</th>
+                    <th>Padding / Size</th>
+                </tr>
+            </thead>
+            <tbody>
+                <tr><td>.btn</td><td>font-family: var(--font-head) · text-transform: uppercase · letter-spacing: 0.08em</td><td>11px 28px · 0.85rem</td></tr>
+                <tr><td>.btn-primary</td><td>background: var(--accent-primary) · box-shadow: 0 4px 20px var(--accent-glow)</td><td>same</td></tr>
+                <tr><td>.btn-outline</td><td>border: 1.5px solid var(--accent-primary) · color: var(--accent-primary)</td><td>same</td></tr>
+                <tr><td>.btn-ghost</td><td>border: 1.5px solid var(--border-subtle) · color: var(--text-muted)</td><td>same</td></tr>
+                <tr><td>.btn-danger</td><td>background: var(--error) · box-shadow: 0 4px 20px var(--error-dim)</td><td>same</td></tr>
+                <tr><td>.btn-sm</td><td>padding override</td><td>7px 18px · 0.74rem</td></tr>
+                <tr><td>.btn-lg</td><td>padding override</td><td>15px 40px · 0.95rem</td></tr>
+                <tr><td>.btn-pill</td><td>border-radius: var(--radius-pill) = 999px</td><td>same</td></tr>
+            </tbody>
+        </table>
+    </section>
+
+    <!-- ══════════════ 04 · SPACING & RADIUS ══════════════ -->
+    <section id="spacing">
+        <div class="ds-section-head">
+            <span class="ds-section-num">04</span>
+            <span class="ds-section-title">Spacing & Radius</span>
+        </div>
+
+        <div style="display:grid; grid-template-columns:1fr 1fr; gap:48px; align-items:start;">
+            <div>
+                <p style="font-family:var(--font-head); font-size:0.6rem; letter-spacing:0.14em; text-transform:uppercase; color:var(--text-muted); margin-bottom:16px;">Spacing Scale</p>
+                <div class="spacing-grid">
+                    <div class="spacing-row"><span class="spacing-label">space-1</span><div class="spacing-bar-wrap"><div class="spacing-bar" style="width:4px"></div></div><span class="spacing-value">4px</span></div>
+                    <div class="spacing-row"><span class="spacing-label">space-2</span><div class="spacing-bar-wrap"><div class="spacing-bar" style="width:8px"></div></div><span class="spacing-value">8px</span></div>
+                    <div class="spacing-row"><span class="spacing-label">space-3</span><div class="spacing-bar-wrap"><div class="spacing-bar" style="width:12px"></div></div><span class="spacing-value">12px</span></div>
+                    <div class="spacing-row"><span class="spacing-label">space-4</span><div class="spacing-bar-wrap"><div class="spacing-bar" style="width:16px"></div></div><span class="spacing-value">16px</span></div>
+                    <div class="spacing-row"><span class="spacing-label">space-6</span><div class="spacing-bar-wrap"><div class="spacing-bar" style="width:24px"></div></div><span class="spacing-value">24px</span></div>
+                    <div class="spacing-row"><span class="spacing-label">space-8</span><div class="spacing-bar-wrap"><div class="spacing-bar" style="width:32px"></div></div><span class="spacing-value">32px</span></div>
+                    <div class="spacing-row"><span class="spacing-label">space-12</span><div class="spacing-bar-wrap"><div class="spacing-bar" style="width:48px"></div></div><span class="spacing-value">48px</span></div>
+                    <div class="spacing-row"><span class="spacing-label">space-16</span><div class="spacing-bar-wrap"><div class="spacing-bar" style="width:64px"></div></div><span class="spacing-value">64px</span></div>
+                    <div class="spacing-row"><span class="spacing-label">space-20</span><div class="spacing-bar-wrap"><div class="spacing-bar" style="width:80px"></div></div><span class="spacing-value">80px</span></div>
+                    <div class="spacing-row"><span class="spacing-label">container</span><div class="spacing-bar-wrap"><div class="spacing-bar" style="width:120px"></div></div><span class="spacing-value">5vw</span></div>
+                </div>
+            </div>
+
+            <div>
+                <p style="font-family:var(--font-head); font-size:0.6rem; letter-spacing:0.14em; text-transform:uppercase; color:var(--text-muted); margin-bottom:16px;">Border Radius Tokens</p>
+                <div class="radius-grid">
+                    <div class="radius-demo">
+                        <div class="radius-box" style="border-radius:var(--radius-sm)"></div>
+                        <span class="radius-name">radius-sm</span>
+                        <span class="radius-val">4px</span>
+                    </div>
+                    <div class="radius-demo">
+                        <div class="radius-box" style="border-radius:var(--radius-md)"></div>
+                        <span class="radius-name">radius-md</span>
+                        <span class="radius-val">8px</span>
+                    </div>
+                    <div class="radius-demo">
+                        <div class="radius-box" style="border-radius:var(--radius-lg)"></div>
+                        <span class="radius-name">radius-lg</span>
+                        <span class="radius-val">16px</span>
+                    </div>
+                    <div class="radius-demo">
+                        <div class="radius-box" style="border-radius:var(--radius-xl)"></div>
+                        <span class="radius-name">radius-xl</span>
+                        <span class="radius-val">24px</span>
+                    </div>
+                    <div class="radius-demo">
+                        <div class="radius-box" style="border-radius:var(--radius-pill); width:100px; height:40px;"></div>
+                        <span class="radius-name">radius-pill</span>
+                        <span class="radius-val">999px</span>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </section>
+
+    <!-- ══════════════ 05 · CARDS & GLASS ══════════════ -->
+    <section id="cards">
+        <div class="ds-section-head">
+            <span class="ds-section-num">05</span>
+            <span class="ds-section-title">Cards & Components</span>
+        </div>
+
+        <div class="card-gallery">
+            <div class="ds-card">
+                <div class="ds-card-label">Standard Card</div>
+                <div class="ds-card-title">Game Design Program</div>
+                <div class="ds-card-body">bg-secondary + border-subtle + shadow-card. Used for program cards, info blocks.</div>
+                <div class="badge-row">
+                    <span class="badge badge-info">2 Years</span>
+                    <span class="badge badge-success">Enrolling</span>
+                </div>
+            </div>
+
+            <div class="ds-card-glass">
+                <div class="ds-card-label">Glass Card</div>
+                <div class="ds-card-title">Frosted Overlay</div>
+                <div class="ds-card-body" style="color:var(--text-muted);">glass-bg + backdrop-filter: blur(glass-blur). Used over hero sections, nav overlay.</div>
+                <div class="badge-row">
+                    <span class="badge badge-warning">Limited</span>
+                </div>
+            </div>
+
+            <div class="ds-card-accent">
+                <div class="ds-card-label">Accent Tinted Card</div>
+                <div class="ds-card-title">Highlighted Content</div>
+                <div class="ds-card-body" style="color:var(--text-muted);">accent-primary-dim + 1px border accent-primary. Used for stat blocks, featured items.</div>
+                <div class="badge-row">
+                    <span class="badge badge-error">Urgent</span>
+                </div>
+            </div>
+        </div>
+
+        <div style="margin-top:24px;">
+            <p style="font-family:var(--font-head); font-size:0.6rem; letter-spacing:0.14em; text-transform:uppercase; color:var(--text-muted); margin-bottom:12px;">Status Badges</p>
+            <div class="badge-row">
+                <span class="badge badge-info">Info / Default</span>
+                <span class="badge badge-success">Success</span>
+                <span class="badge badge-warning">Warning</span>
+                <span class="badge badge-error">Error / Danger</span>
+            </div>
+        </div>
+    </section>
+
+    <!-- ══════════════ 06 · FORMS ══════════════ -->
+    <section id="forms">
+        <div class="ds-section-head">
+            <span class="ds-section-num">06</span>
+            <span class="ds-section-title">Form Elements</span>
+            <span class="ds-section-desc">Click fields to see focus state</span>
+        </div>
+
+        <div class="form-gallery">
+            <div class="ds-field">
+                <label class="ds-label">Full Name</label>
+                <input class="ds-input" type="text" placeholder="Alex Chen">
+            </div>
+            <div class="ds-field">
+                <label class="ds-label">Email Address</label>
+                <input class="ds-input" type="email" placeholder="alex@studio.io">
+            </div>
+            <div class="ds-field">
+                <label class="ds-label">Program Interest</label>
+                <select class="ds-select">
+                    <option>Game Design</option>
+                    <option>3D Art & VFX</option>
+                    <option>Narrative Design</option>
+                    <option>Sound Design</option>
+                </select>
+            </div>
+            <div class="ds-field">
+                <label class="ds-label">Portfolio URL</label>
+                <input class="ds-input" type="url" placeholder="https://yourportfolio.com">
+            </div>
+            <div class="ds-field" style="grid-column: 1 / -1;">
+                <label class="ds-label">Message</label>
+                <textarea class="ds-textarea" placeholder="Tell us about your background and what you want to create..."></textarea>
+            </div>
+            <div style="display:flex; gap:12px; align-items:center; grid-column: 1 / -1;">
+                <button class="btn btn-primary btn-lg">Send Message</button>
+                <button class="btn btn-ghost">Cancel</button>
+            </div>
+        </div>
+    </section>
+
+    <!-- ══════════════ 07 · MOTION ══════════════ -->
+    <section id="motion">
+        <div class="ds-section-head">
+            <span class="ds-section-num">07</span>
+            <span class="ds-section-title">Z-Index & Motion</span>
+        </div>
+
+        <p style="font-family:var(--font-head); font-size:0.6rem; letter-spacing:0.14em; text-transform:uppercase; color:var(--text-muted); margin-bottom:16px;">Layer Stack</p>
+        <div class="z-stack">
+            <div class="z-layer"><span class="z-name">Base Content</span><span class="z-val">z-index: 1</span></div>
+            <div class="z-layer"><span class="z-name">Sticky Elements</span><span class="z-val">z-index: 10–99</span></div>
+            <div class="z-layer"><span class="z-name">--z-overlay</span><span class="z-val">1500</span></div>
+            <div class="z-layer"><span class="z-name">--z-header</span><span class="z-val">2000</span></div>
+        </div>
+
+        <div class="motion-grid">
+            <div class="motion-card">
+                <div class="motion-dot"></div>
+                <div class="motion-name">Fast</div>
+                <div class="motion-val">--transition-fast</div>
+                <div class="motion-desc">0.15s ease — hover states, focus rings</div>
+            </div>
+            <div class="motion-card">
+                <div class="motion-dot"></div>
+                <div class="motion-name">Base</div>
+                <div class="motion-val">--transition-base</div>
+                <div class="motion-desc">0.3s ease — buttons, toggles, theme switch</div>
+            </div>
+            <div class="motion-card">
+                <div class="motion-dot"></div>
+                <div class="motion-name">Slow / Pro</div>
+                <div class="motion-val">--transition-slow</div>
+                <div class="motion-desc">0.6s cubic-bezier(0.22,1,0.36,1) — page reveals, hero animations</div>
+            </div>
+            <div class="motion-card">
+                <div class="motion-dot"></div>
+                <div class="motion-name">Easing Pro</div>
+                <div class="motion-val">--easing-pro</div>
+                <div class="motion-desc">cubic-bezier(0.22, 1, 0.36, 1) — spring-like deceleration for GSAP</div>
+            </div>
+        </div>
+    </section>
+
+</main>
+
+</body>
+</html>

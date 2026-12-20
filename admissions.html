@@ -6,15 +6,15 @@
     <meta http-equiv="X-UA-Compatible" content="IE=edge">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
 
-    <title>Admissions 2026 | iIDEA Game Development Institute</title>
-    <meta name="description" content="Apply to iIDEA for the November 2026 batch. 20 seats per cohort. Merit-based selection. ₹5,000 application fee. B.Sc. &amp; B.Des. in Game Design, plus Professional Diploma of 1.5 years.">
+    <title>Admissions 2027 | iIDEA Game Development Institute</title>
+    <meta name="description" content="Apply to iIDEA for 2027. B.Sc. &amp; B.Des. start April 2027, M.Des. and PGDP start September 2027. 20 seats per cohort. Merit-based selection. ₹5,000 application fee.">
     <meta name="robots" content="index, follow">
     <link rel="canonical" href="https://iidea.co.in/admissions.html">
 
     <!-- Open Graph -->
     <meta property="og:type" content="website">
-    <meta property="og:title" content="Admissions 2026 | iIDEA Game Dev Institute">
-    <meta property="og:description" content="Apply for the November 2026 batch. 20 seats, merit-based. ₹5,000 application fee.">
+    <meta property="og:title" content="Admissions 2027 | iIDEA Game Dev Institute">
+    <meta property="og:description" content="Apply for 2027. B.Sc. and B.Des. start April, M.Des. and PGDP start September. 20 seats, merit-based. ₹5,000 application fee.">
     <meta property="og:image" content="https://iidea.co.in/assets/images/iidea_main_banner.jpeg">
     <meta property="og:url" content="https://iidea.co.in/admissions.html">
     <meta property="og:site_name" content="iIDEA">
@@ -22,8 +22,8 @@
 
     <!-- Twitter Card -->
     <meta name="twitter:card" content="summary_large_image">
-    <meta name="twitter:title" content="Admissions 2026 | iIDEA Game Dev Institute">
-    <meta name="twitter:description" content="Apply for the November 2026 batch. 20 seats per cohort, merit-based. ₹5,000 application fee.">
+    <meta name="twitter:title" content="Admissions 2027 | iIDEA Game Dev Institute">
+    <meta name="twitter:description" content="Apply for 2027. B.Sc. and B.Des. start April, M.Des. and PGDP start September. 20 seats per cohort, merit-based. ₹5,000 application fee.">
     <meta name="twitter:image" content="https://iidea.co.in/assets/images/iidea_main_banner.jpeg">
 
     <!-- Security -->
@@ -37,8 +37,8 @@
     <meta name="theme-color" content="#4361ee">
     <meta name="msapplication-TileColor" content="#4361ee">
 
-    <link rel="stylesheet" href="assets/css/tokens.css?v=20261015release1">
-    <link rel="stylesheet" href="assets/css/style.css?v=20261015release1">
+    <link rel="stylesheet" href="assets/css/tokens.css?v=20261105home3d">
+    <link rel="stylesheet" href="assets/css/style.css?v=20261105home3d">
 
     <link rel="preconnect" href="https://fonts.googleapis.com">
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
@@ -61,9 +61,33 @@
             var lite = !full && (qa || sticky || cores <= 4 || mem <= 4 || save || !!reduce);
             w.__PERF = { lite: lite, tier: lite ? 0 : (cores >= 8 ? 2 : 1) };
             document.documentElement.classList.toggle('perf-lite', lite);
+            // Opening shell (CLAUDE.md 4.28): theme the first paint, but only when the
+            // opening will actually play (same rules as initLoader: ?loader=1|hold forces
+            // it; otherwise once per tab session and never under reduced motion).
+            var forced = /[?&]loader=(1|hold|quick|full)\b/.test(location.search), played = false, gm = null;
+            try { played = !!sessionStorage.getItem('iidea_loader_played'); } catch (e) {}
+            if (forced || (!played && !reduce)) {
+                try { gm = localStorage.getItem('gameMode'); } catch (e) {}
+                var dark = gm === null ? !(w.matchMedia && matchMedia('(prefers-color-scheme: light)').matches) : gm === 'true';
+                document.documentElement.setAttribute('data-ld-skin', dark ? 'dark' : 'light');
+            }
         } catch (e) { window.__PERF = { lite: false, tier: 1 }; }
     })();
     </script>
+    <!-- Opening shell: a flat themed screen with a hairline loading bar, painted before any
+         script runs, matching the opening's first frame. Only shown when the probe above set
+         data-ld-skin. initLoader removes it (html.ld-on) in the same frame the opening mounts;
+         the 6s fade is the no script failsafe (sibling of bodyRevealFailsafe in style.css). -->
+    <style id="ld-shell">
+        html[data-ld-skin]::before{content:"";position:fixed;top:0;right:0;bottom:0;left:0;z-index:99998;pointer-events:none;background:#050510;animation:ldShellOut .4s ease 6s forwards}
+        html[data-ld-skin]::after{content:"";position:fixed;left:0;bottom:0;z-index:99998;width:30%;height:2px;pointer-events:none;background:#00ffcc;animation:ldShellBar 1.4s cubic-bezier(.65,0,.35,1) infinite,ldShellOut .4s ease 6s forwards}
+        html[data-ld-skin="light"]::before{background:#f3f6fb}
+        html[data-ld-skin="light"]::after{background:#4361ee}
+        html.ld-on::before,html.ld-on::after{display:none}
+        @keyframes ldShellBar{from{transform:translateX(-100%)}to{transform:translateX(340%)}}
+        @keyframes ldShellOut{to{opacity:0;visibility:hidden}}
+    </style>
+    <noscript><style>html::before,html::after{display:none!important}</style></noscript>
     <script src="https://cdnjs.cloudflare.com/ajax/libs/gsap/3.12.5/gsap.min.js" defer></script>
     <script src="https://cdnjs.cloudflare.com/ajax/libs/gsap/3.12.5/ScrollTrigger.min.js" defer></script>
     <script src="https://cdnjs.cloudflare.com/ajax/libs/gsap/3.12.5/TextPlugin.min.js" defer></script>
@@ -74,7 +98,7 @@
     {
       "@context": "https://schema.org",
       "@type": "EducationalOccupationalProgram",
-      "name": "iIDEA Admissions 2026",
+      "name": "iIDEA Admissions 2027",
       "url": "https://iidea.co.in/admissions.html",
       "provider": {
         "@type": "EducationalOrganization",
@@ -88,7 +112,6 @@
         }
       },
       "applicationStartDate": "2025-01-01",
-      "applicationDeadline": "2026-10-31",
       "occupationalCredentialAwarded": "Game Development Diploma",
       "timeToComplete": "P2Y"
     }
@@ -105,7 +128,7 @@
 
         <!-- ═══════════════════════════════════════════════════════
              SECTION 1 — HERO: THE GATEWAY
-             Full-viewport canvas vortex + countdown clock
+             Full-viewport canvas vortex
              ═══════════════════════════════════════════════════════ -->
         <section class="adm-hero-section" id="adm-hero" data-reveal-skip>
 
@@ -125,20 +148,20 @@
                 <span class="adm-hud-sep">·</span>
                 <span>APPLICATIONS OPEN</span>
                 <span class="adm-hud-sep">·</span>
-                <span>NOVEMBER 2026 COHORT</span>
+                <span>2027 INTAKE</span>
                 <span class="adm-hud-sep">·</span>
                 <span>20 SEATS</span>
             </div>
 
             <!-- Main text content — left-aligned -->
             <div class="adm-hero-content">
-                <span class="adm-hero-tag">// ADMISSIONS 2026</span>
+                <span class="adm-hero-tag">// ADMISSIONS 2027</span>
                 <h1 class="adm-hero-title">
                     YOUR SEAT<br>
                     <em>AWAITS.</em>
                 </h1>
                 <p class="adm-hero-sub">
-                    Applications open for the November 2026 batch.<br>
+                    Applications open. B.Sc. and B.Des. start April 2027, M.Des. and PGDP start September 2027.<br>
                     20 seats per cohort. Merit-based. ₹5,000 application fee.
                 </p>
                 <div class="adm-hero-actions">
@@ -172,15 +195,17 @@
                 </div>
             </div>
 
-            <!-- Countdown clock — right side -->
-            <div class="adm-countdown" id="adm-countdown" aria-label="Time remaining until application deadline">
+            <!-- Countdown clock: taken down 2026-11-05. The old deadline passed and the client has not
+                 given a new one, so no date is published (CLAUDE.md section 4.29). To restore it, remove
+                 this comment wrapper and put the real date in data-deadline, .adm-countdown-date and the footnote.
+            <div class="adm-countdown" id="adm-countdown" data-deadline="YYYY-MM-DDT23:59:59+05:30" aria-label="Time remaining until application deadline">
                 <div class="adm-countdown-header">
                     <span class="adm-countdown-label">DEADLINE IN</span>
-                    <span class="adm-countdown-date">OCTOBER 31, 2026</span>
+                    <span class="adm-countdown-date">MONTH DD, YYYY</span>
                 </div>
                 <div class="adm-countdown-units">
                     <div class="adm-cd-unit">
-                        <span class="adm-cd-num" id="adm-cd-days">66</span>
+                        <span class="adm-cd-num" id="adm-cd-days">00</span>
                         <span class="adm-cd-lbl">DAYS</span>
                     </div>
                     <span class="adm-cd-sep">:</span>
@@ -202,8 +227,9 @@
                 <div class="adm-countdown-track" aria-hidden="true">
                     <div class="adm-countdown-fill" id="adm-cd-fill"></div>
                 </div>
-                <div class="adm-countdown-footnote">Applications close October 31, 2026</div>
+                <div class="adm-countdown-footnote">Applications close MONTH DD, YYYY</div>
             </div>
+            -->
 
             <!-- Scroll cue -->
             <div class="page-hero-scroll-hint" aria-hidden="true">
@@ -301,7 +327,7 @@
                         <div class="adm-brief-card adm-brief-card--final">
                             <div class="adm-brief-card-hdr">
                                 <span class="adm-brief-status adm-brief-status--go">MISSION GO</span>
-                                <span class="adm-brief-meta">⏱ NOVEMBER 2026</span>
+                                <span class="adm-brief-meta">⏱ 2027 INTAKE</span>
                             </div>
                             <h3 class="adm-brief-card-title">Enroll &amp; Begin</h3>
                             <p class="adm-brief-card-desc">Accept your offer, secure your seat, and join the next cohort of game creators. Your first day changes everything.</p>
@@ -371,14 +397,29 @@
 
                         <div class="adm-batch-card adm-batch-card--open">
                             <div class="adm-batch-card-hdr">
-                                <span class="adm-batch-month">NOVEMBER 2026</span>
+                                <span class="adm-batch-month">APRIL 2027</span>
                                 <span class="adm-batch-status adm-batch-open">
                                     <span class="adm-batch-dot"></span>
                                     OPEN
                                 </span>
                             </div>
                             <div class="adm-batch-body">
-                                <span class="adm-batch-info">Applications close October 31st</span>
+                                <span class="adm-batch-info">B.Sc. and B.Des. · Applications reviewed on a rolling basis</span>
+                                <span class="adm-batch-seats">20 Seats Available</span>
+                            </div>
+                            <a href="contact.html" class="adm-batch-cta btn btn-primary">APPLY FOR THIS BATCH →</a>
+                        </div>
+
+                        <div class="adm-batch-card adm-batch-card--open">
+                            <div class="adm-batch-card-hdr">
+                                <span class="adm-batch-month">SEPTEMBER 2027</span>
+                                <span class="adm-batch-status adm-batch-open">
+                                    <span class="adm-batch-dot"></span>
+                                    OPEN
+                                </span>
+                            </div>
+                            <div class="adm-batch-body">
+                                <span class="adm-batch-info">M.Des. and PGDP · Applications reviewed on a rolling basis</span>
                                 <span class="adm-batch-seats">20 Seats Available</span>
                             </div>
                             <a href="contact.html" class="adm-batch-cta btn btn-primary">APPLY FOR THIS BATCH →</a>
@@ -461,7 +502,7 @@
                     </div>
 
                 </div>
-                <p class="adm-fees-note">EMI options available via partner banks. Fees shown are for the 2026 cohort. Final details on the offer letter.</p>
+                <p class="adm-fees-note">EMI options available via partner banks. Fees shown are for the 2027 cohort. Final details on the offer letter.</p>
             </div>
         </section>
 
@@ -500,19 +541,19 @@
 
     <my-footer></my-footer>
 
-    <script src="assets/js/homeCanvas.js?v=20261015release1" defer></script>
-    <script src="assets/js/homeGame.js?v=20261015release1" defer></script>
-    <script src="assets/js/instrHero.js?v=20261015release1" defer></script>
-    <script src="assets/js/aboutPage.js?v=20261015release1" defer></script>
-    <script src="assets/js/components.js?v=20261015release1" defer></script>
-    <script src="assets/js/nav-canvas.js?v=20261015release1" defer></script>
-    <script src="assets/js/cursor.js?v=20261015release1" defer></script>
-    <script src="assets/js/site.js?v=20261015release1" defer></script>
-    <script src="assets/js/admPage.js?v=20261015release1" defer></script>
-    <script src="assets/js/popup.js?v=20261015release1" defer></script>
-    <script src="assets/js/mediaData.js?v=20261015release1" defer></script>
-    <script src="assets/js/mediaPage.js?v=20261015release1" defer></script>
-    <script src="assets/js/main.js?v=20261015release1" defer></script>
+    <script src="assets/js/homeCanvas.js?v=20261105home3d" defer></script>
+    <script src="assets/js/homeGame.js?v=20261105home3d" defer></script>
+    <script src="assets/js/instrHero.js?v=20261105home3d" defer></script>
+    <script src="assets/js/aboutPage.js?v=20261105home3d" defer></script>
+    <script src="assets/js/components.js?v=20261105home3d" defer></script>
+    <script src="assets/js/nav-canvas.js?v=20261105home3d" defer></script>
+    <script src="assets/js/cursor.js?v=20261105home3d" defer></script>
+    <script src="assets/js/site.js?v=20261105home3d" defer></script>
+    <script src="assets/js/admPage.js?v=20261105home3d" defer></script>
+    <script src="assets/js/popup.js?v=20261105home3d" defer></script>
+    <script src="assets/js/mediaData.js?v=20261105home3d" defer></script>
+    <script src="assets/js/mediaPage.js?v=20261105home3d" defer></script>
+    <script src="assets/js/main.js?v=20261105home3d" defer></script>
 </body>
 
 </html>

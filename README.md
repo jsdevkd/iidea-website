@@ -20,6 +20,12 @@ The public domain is https://iidea.co.in/. Contact and application forms use sep
 
 The media section includes five videos, corrected official-logo thumbnails, caption files, summaries and transcripts. Original creator attribution and source links are included.
 
+## Home page
+
+The home page is a 3D world built with Three.js. Its scripts, styles and textures are in `home_v3/`, with a few older images in `home_v2_assets/`. Files in `home_v3/` use their own `?v=` address, separate from the rest of the site, so a change to one of them needs a new address in `index.html`. The game on the home page (Road to iIDEA) is in `home_v3/game_runner.js`. On phones it is driven with a thumb stick: drag up to speed up, down to brake, sideways to steer, and tap for the horn. Adding `?ctl=pads` to the address shows the older on screen buttons.
+
+This repository holds the site exactly as iidea.co.in serves it (updated 20 December 2026).
+
 ## Maintenance
 
 Page content is in the HTML files. Shared navigation is in `assets/js/components.js`; media content is in `assets/js/mediaData.js`, with matching static `media-*.html` pages for direct access and search indexing. Update both when media content changes.

@@ -354,12 +354,17 @@
             // Patch in W so _revealLine clip rect fills full width
             // (avoids passing W through every call)
             W_PLACEHOLDER = W;
-            // Advance the load intro. It starts only once the loader has lifted
-            // (body.loaded is set on every init path, incl. failsafes) so the
-            // reveal isn't spent behind the loader overlay on first visit.
+            // Advance the load intro. It starts as the opening animation's dissolve
+            // begins (body.loader-out, set on EVERY loader path incl. skips and the
+            // failsafe) so the reveal is seen, not spent behind the overlay. The
+            // no-overlay check is a belt and braces fallback if the class never lands.
             if (this.introP < 1) {
                 if (!this._introT0) {
-                    if (document.body.classList.contains('loaded')) this._introT0 = performance.now();
+                    const b = document.body;
+                    if (b.classList.contains('loaded') &&
+                        (b.classList.contains('loader-out') || !document.getElementById('site-loader'))) {
+                        this._introT0 = performance.now();
+                    }
                 } else {
                     this.introP = Math.min(1, (performance.now() - this._introT0) / this._introMs);
                 }

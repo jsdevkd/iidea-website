@@ -14,6 +14,14 @@
     const PERF_TIER = HC >= 8 ? 2 : HC >= 4 ? 1 : 0;
 
     const BASE = 'assets/images/home_page_multi_layer_effect_images/';
+    // Opening animation gate (CLAUDE.md 4.28): the loader holds its exit until the hero
+    // can draw a real frame, so nothing pops in behind it. Fires once per page load.
+    function heroReady(state) {
+        if (window.__heroReady) return;
+        window.__heroReady = state;
+        window.dispatchEvent(new Event('iidea:hero-ready'));
+    }
+
     const LAYERS = {
         sky: { src: BASE + '00_BG_Sky_Center.avif', depth: 0.02 },
         mountains: { src: BASE + '01_BG_FarMountains_Center.avif', depth: 0.04 },
@@ -96,6 +104,7 @@
                 await this._loadAll();
             } catch (e) {
                 console.warn('[HomeCanvas] Image load error:', e);
+                heroReady('error');   // never leave the opening waiting on a hero that failed
                 return;
             }
             this._buildFaded();
@@ -123,6 +132,10 @@
 
             requestAnimationFrame(this._loop);
             if (this.onReady) this.onReady();
+            // The first real hero frame can now be drawn (on phones that means the
+            // portrait stack, which catches its own errors): release the opening's gate.
+            if (this.isMobile) this._loadMobile().then(() => heroReady(true));
+            else heroReady(true);
         }
 
         // ─────────────────────────────────────────────────────────────────────

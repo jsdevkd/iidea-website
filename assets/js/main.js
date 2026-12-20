@@ -70,7 +70,8 @@ document.addEventListener('DOMContentLoaded', () => {
     // Reveal everything statically so the site degrades to plain multi-page HTML
     // instead of a black screen (reveal targets start at opacity:0 / visibility:hidden).
     if (!window.gsap || !window.ScrollTrigger || !window.barba) {
-        document.body.classList.add('loaded', 'no-anim');
+        document.body.classList.add('loaded', 'no-anim', 'loader-out');
+        document.documentElement.classList.add('ld-on');   // drop the first paint shell
         return;
     }
 
@@ -140,183 +141,853 @@ document.addEventListener('DOMContentLoaded', () => {
     }
 });
 
+// ─── Opening animation: "Level Load" ─────────────────────────────────────────
+// A game loading screen (HUD frame, assembling logo, segmented XP bar) in two
+// skins, ending in the Aperture: a single sheen crosses the logo, then the logo
+// dissolves into an opening that grows out of its own letters and feathers into
+// soft light until the page is revealed (WebGL, createLogoAperture below; plan v2,
+// "REPLAN: CLEAN", dev_tools/OPENING_ANIMATION_PLAN_v2.md).
+// Plays once per tab session. Skin comes from the SAVED
+// theme (same rule as components.js), not from body.game-mode, because the body
+// class is only corrected after the header mounts.
+// body.loader-out is the hand off signal: it is set as the aperture opens (and on
+// EVERY path that skips, errors or removes the loader), and the home hero intro
+// (homeGame SceneText + .hg-phase0-intro) starts from it, so the headline and
+// Apply Now arrive as the page is revealed instead of finishing behind the overlay.
+// A visitor who saw it within 7 days (localStorage.iidea_opening_seen) gets the
+// quick cut: same code path, shorter positions (about 2.25s instead of 4.02s).
+// QA: ?loader=1 replays it (ignores the session flag; the 7 day flag still picks
+// the cut), ?loader=quick and ?loader=full force a cut, ?loader=hold freezes the
+// full cut at frame 0 (&cut=quick for the quick one). All expose
+// window.__iideaLoaderTL so frames can be seeked, and window.__iideaLoaderCtx (tier,
+// cut, frame guard verdict, chosen exit). With any of them, &guard=slow forces the
+// frame guard to fail (CRT exit, nothing persisted).
 function initLoader() {
-    // Only play loader once per session
-    if (sessionStorage.getItem('iidea_loader_played')) {
+    // html.ld-on removes the CSS first paint shell (inline <style id="ld-shell"> in every
+    // page head). It is set the moment the opening mounts, and markOut sets it too, so every
+    // path that skips, errors or removes the loader also clears the shell.
+    const shellOff = () => document.documentElement.classList.add('ld-on');
+    const markOut = () => { shellOff(); document.body.classList.add('loader-out'); };
+    const qaMatch = /[?&]loader=(1|hold|quick|full)\b/.exec(location.search);
+    const qa = qaMatch ? qaMatch[1] : '';
+
+    let played = false;
+    try { played = !!sessionStorage.getItem('iidea_loader_played'); } catch (e) { /* private mode */ }
+    if (played && !qa) {
         document.body.classList.add('loaded');
+        markOut();
         return;
     }
-    // No GSAP — skip the loader entirely rather than injecting an overlay
-    // that nothing can animate away.
+    // No GSAP: skip rather than inject an overlay nothing can animate away.
     if (!window.gsap) {
         document.body.classList.add('loaded');
+        markOut();
         return;
     }
-    sessionStorage.setItem('iidea_loader_played', 'true');
+    try { sessionStorage.setItem('iidea_loader_played', 'true'); } catch (e) { /* private mode */ }
 
-    // ── Inject loader DOM ────────────────────────────────────────────────────
-    const loader = document.createElement('div');
-    loader.id = 'site-loader';
-    loader.innerHTML = `
-        <!-- Full-screen background: cross-hairs + diagonals (SVG, stretched) -->
-        <svg id="loader-bg-svg" viewBox="0 0 100 100" preserveAspectRatio="none">
-            <line x1="50"  y1="0"   x2="50"  y2="100" stroke="rgba(255,255,255,0.022)" stroke-width="0.18"/>
-            <line x1="0"   y1="50"  x2="100" y2="50"  stroke="rgba(255,255,255,0.022)" stroke-width="0.18"/>
-            <line x1="0"   y1="0"   x2="100" y2="100" stroke="rgba(255,255,255,0.016)" stroke-width="0.22"/>
-            <line x1="100" y1="0"   x2="0"   y2="100" stroke="rgba(255,255,255,0.016)" stroke-width="0.22"/>
-        </svg>
-
-        <!-- Geometric diamonds (CSS rotate 45deg, GSAP only touches opacity) -->
-        <div class="l-diamond l-diamond-sm"></div>
-        <div class="l-diamond l-diamond-lg"></div>
-
-        <!-- HUD corner brackets -->
-        <div class="l-corner l-corner-tl"></div>
-        <div class="l-corner l-corner-tr"></div>
-        <div class="l-corner l-corner-bl"></div>
-        <div class="l-corner l-corner-br"></div>
-
-        <!-- Scan line — GSAP sweeps it from top to bottom -->
-        <div id="loader-scan"></div>
-
-        <!-- Logo + progress -->
-        <div class="loader-center">
-            <img src="assets/images/idea_logo_white.svg" class="loader-logo" id="loader-logo" alt="iIDEA" width="120" height="36">
-            <div class="loader-progress-group">
-                <div class="loader-bar-track">
-                    <div class="loader-bar-fill" id="loader-bar">
-                        <div class="loader-bar-dot" id="loader-dot"></div>
-                    </div>
-                </div>
-                <span class="loader-pct" id="loader-pct">0%</span>
-            </div>
-        </div>
-
-        <span class="loader-label" id="loader-label">INITIALIZING</span>
-    `;
-
-    document.body.insertBefore(loader, document.body.firstChild);
-
-    // Body is revealed now — loader sits on top (z-index 99999) while it plays
-    document.body.classList.add('loaded');
-    // Safety net: if loader animation somehow stalls, ensure body is visible after 3s
-    setTimeout(() => document.body.classList.add('loaded'), 3000);
-    // Hard failsafe: the loader timeline runs ~4s. If it ever stalls (background
-    // tab, partial CDN load, runtime error mid-timeline), the dark overlay would
-    // cover the page forever — remove it outright after 7s no matter what.
-    setTimeout(() => {
-        const stuck = document.getElementById('site-loader');
-        if (stuck) stuck.remove();
-    }, 7000);
-
-    // ── Element refs ─────────────────────────────────────────────────────────
-    const diaSm = loader.querySelector('.l-diamond-sm');
-    const diaLg = loader.querySelector('.l-diamond-lg');
-    const cornerTL = loader.querySelector('.l-corner-tl');
-    const cornerTR = loader.querySelector('.l-corner-tr');
-    const cornerBL = loader.querySelector('.l-corner-bl');
-    const cornerBR = loader.querySelector('.l-corner-br');
-    const scan = loader.querySelector('#loader-scan');
-    const logo = loader.querySelector('#loader-logo');
-    const bar = loader.querySelector('#loader-bar');
-    const dot = loader.querySelector('#loader-dot');
-    const pct = loader.querySelector('#loader-pct');
-    const label = loader.querySelector('#loader-label');
-
-    // ── Initial hidden states ─────────────────────────────────────────────────
-    // Diamonds: GSAP owns full transform (centering + rotation) — CSS sets position only
-    gsap.set([diaSm, diaLg], { xPercent: -50, yPercent: -50, rotation: 45, opacity: 0 });
-
-    // Corners start slightly displaced toward their respective corner
-    gsap.set(cornerTL, { opacity: 0, x: -12, y: -12 });
-    gsap.set(cornerTR, { opacity: 0, x: 12, y: -12 });
-    gsap.set(cornerBL, { opacity: 0, x: -12, y: 12 });
-    gsap.set(cornerBR, { opacity: 0, x: 12, y: 12 });
-
-    gsap.set([logo, label, pct], { opacity: 0 });
-    gsap.set(dot, { opacity: 0 });
-
-    // ── Entrance timeline ─────────────────────────────────────────────────────
-    const tl = gsap.timeline();
-
-    // Diamonds emerge — fade in only; rotation handled separately below
-    tl.to(diaSm, { opacity: 1, duration: 1.0, ease: 'power2.out' }, 0.04)
-        .to(diaLg, { opacity: 1, duration: 1.2, ease: 'power2.out' }, 0.18);
-
-    // Corner brackets slide inward from each corner
-    tl.to(cornerTL, { opacity: 1, x: 0, y: 0, duration: 0.50, ease: 'power2.out' }, 0.06)
-        .to(cornerTR, { opacity: 1, x: 0, y: 0, duration: 0.50, ease: 'power2.out' }, 0.11)
-        .to(cornerBL, { opacity: 1, x: 0, y: 0, duration: 0.50, ease: 'power2.out' }, 0.16)
-        .to(cornerBR, { opacity: 1, x: 0, y: 0, duration: 0.50, ease: 'power2.out' }, 0.21);
-
-    // Logo materializes
-    tl.to(logo, { opacity: 1, duration: 0.60, ease: 'power3.out' }, 0.30);
-
-    // Status label + percentage counter appear
-    tl.to([label, pct], { opacity: 1, duration: 0.45, ease: 'power2.out' }, 0.52);
-
-    // Progress dot appears once bar is about to move
-    tl.to(dot, { opacity: 1, duration: 0.12 }, 0.58);
-
-    // Scan line sweeps top → bottom (one pass, adds depth)
-    tl.fromTo(scan,
-        { top: '-1px' },
-        { top: '100%', duration: 1.45, ease: 'power1.inOut' },
-        0.50
-    );
-
-    // ── Diamond rotation — opposing drift during loading phase ────────────────
-    // Targeting reticle calibrating itself: inner rotates CW, outer CCW
-    tl.to(diaSm, { rotation: 53, duration: 1.60, ease: 'power1.inOut' }, 0.55)
-        .to(diaLg, { rotation: 40, duration: 1.60, ease: 'power1.inOut' }, 0.55);
-
-    // ── Progress bar ──────────────────────────────────────────────────────────
-    const prog = { v: 0 };
-    const STATUS = ['INITIALIZING', 'LOADING ASSETS', 'BUILDING WORLDS', 'READY TO LAUNCH'];
-
-    function updateBar() {
-        const n = Math.round(prog.v);
-        bar.style.width = n + '%';
-        pct.textContent = n + '%';
-        label.textContent = n < 22 ? STATUS[0]
-            : n < 55 ? STATUS[1]
-                : n < 95 ? STATUS[2]
-                    : STATUS[3];
+    // Reduced motion: no opening at all (the page is simply visible).
+    if (!qa && window.matchMedia('(prefers-reduced-motion: reduce)').matches) {
+        document.body.classList.add('loaded');
+        markOut();
+        return;
     }
 
-    // Phase 1: 0 → 80% (starts fast, decelerates — feels like heavy lifting)
-    tl.to(prog, { v: 80, duration: 1.05, ease: 'power2.out', onUpdate: updateBar }, 0.55)
-        // Phase 2: 80 → 100% (snaps to completion)
-        .to(prog, { v: 100, duration: 0.52, ease: 'power2.inOut', onUpdate: updateBar });
+    // Scripts arrived so late that the first paint shell has timed out (its 6s CSS
+    // failsafe) and the page is already showing (bodyRevealFailsafe, 2.5s). Never drop
+    // an opening on top of a page the visitor can already see; it counts as played.
+    // Applies under ?loader=1 too, so a throttled QA load exercises it.
+    if (qa !== 'hold' && performance.now() > 5800) {
+        document.body.classList.add('loaded');
+        markOut();
+        return;
+    }
 
-    // Hold at 100% so the user reads it
-    tl.to({}, { duration: 0.32 });
+    let loader = null;
+    try {
+        buildOpening(qa);
+    } catch (err) {
+        // Any build/runtime error must never leave an overlay covering the page.
+        if (loader) loader.remove();
+        document.documentElement.classList.remove('ld-mount');
+        document.body.classList.add('loaded');
+        markOut();
+        if (window.console) console.warn('[loader] skipped:', err);
+    }
 
-    // ── Exit sequence ──────────────────────────────────────────────────────────
-    tl.addLabel('out')
+    function buildOpening(qa) {
+        // ── Context ──────────────────────────────────────────────────────────
+        let saved = null;
+        try { saved = localStorage.getItem('gameMode'); } catch (e) { /* private mode */ }
+        // Mirrors components.js: saved value wins, else follow the OS scheme.
+        const dark = saved === null
+            ? !window.matchMedia('(prefers-color-scheme: light)').matches
+            : saved === 'true';
+        const lite = !!(window.__PERF && window.__PERF.lite);
+        const touch = window.matchMedia('(hover: none)').matches;
+        const logoSrc = dark ? 'assets/images/idea_logo_white.svg' : 'assets/images/idea_logo_black_svg_1.svg';
+        // The zone being entered, for the status line. A course page names its programme.
+        const nsEl = document.querySelector('[data-barba="container"]');
+        const ns = nsEl ? nsEl.getAttribute('data-barba-namespace') : '';
+        const page = (location.pathname.split('/').pop() || 'index.html').replace(/\.html$/, '');
+        const COURSE_ZONE = { 'course-bsc': 'B.SC', 'course-bdes': 'B.DES', 'course-mdes': 'M.DES', 'course-pgdp': 'PGDP' };
+        const ZONES = {
+            home: 'HOME', about: 'ABOUT', admissions: 'ADMISSIONS', contact: 'CONTACT', instructors: 'FACULTY',
+            programs: 'PROGRAMS', course: 'PROGRAMS', media: 'MEDIA', article: 'MEDIA', legal: 'INFO'
+        };
+        const zone = (ns === 'course' && COURSE_ZONE[page]) || ZONES[ns] || 'WORLD';
+        const isHome = ns === 'home';
+        // Quick cut for a visitor who saw the opening in the last 7 days (see the timing table).
+        let seen = 0;
+        try { seen = +localStorage.getItem('iidea_opening_seen') || 0; } catch (e) { /* private mode */ }
+        const cutParam = (/[?&]cut=(quick|full)\b/.exec(location.search) || [])[1] || '';
+        const quick = qa === 'quick' || cutParam === 'quick' ||
+            (qa !== 'full' && qa !== 'hold' && cutParam !== 'full' && seen > 0 && Date.now() - seen < 7 * 864e5);
+        // The four programmes, unlocked as the bar fills (the real programme list, CLAUDE.md 4.20).
+        const PROGRAMMES = ['B.SC', 'B.DES', 'M.DES', 'PGDP'];
+        const CHIP_AT = [22, 45, 68, 90];
 
-        // Text fades first
-        .to([label, pct], { opacity: 0, duration: 0.20 }, 'out')
+        // ── DOM ──────────────────────────────────────────────────────────────
+        const rep = (n, html) => new Array(n + 1).join(html);
+        loader = document.createElement('div');
+        loader.id = 'site-loader';
+        // gsap-controlled disables the CSS only auto dismiss (site.js may run before this).
+        loader.className = 'gsap-controlled' + (lite ? ' ld-lite' : '');
+        loader.setAttribute('data-ld-theme', dark ? 'dark' : 'light');
+        loader.setAttribute('aria-hidden', 'true');
+        // .ld-cover is the opaque loader background until the aperture opens; then
+        // .ld-gl (hidden until then) takes over in the same frame and draws the
+        // cover itself, with the opening cut out.
+        loader.innerHTML =
+            '<div class="ld-cover"></div>' +
+            '<canvas class="ld-gl"></canvas>' +
+            '<div class="ld-glow"></div>' +
+            '<div class="ld-floor"><div class="ld-floor-grid"></div></div>' +
+            '<svg class="ld-b ld-b-tl" viewBox="0 0 40 40"><path pathLength="1" d="M1 39V1H39"/></svg>' +
+            '<svg class="ld-b ld-b-tr" viewBox="0 0 40 40"><path pathLength="1" d="M1 1H39V39"/></svg>' +
+            '<svg class="ld-b ld-b-bl" viewBox="0 0 40 40"><path pathLength="1" d="M1 1V39H39"/></svg>' +
+            '<svg class="ld-b ld-b-br" viewBox="0 0 40 40"><path pathLength="1" d="M39 1V39H1"/></svg>' +
+            '<div class="ld-top"><span class="ld-p1">PLAYER 1</span><span class="ld-season">SEASON 2026 27</span></div>' +
+            '<div class="ld-stage">' +
+                '<div class="ld-logo-wrap">' +
+                    '<div class="ld-ghost ld-ghost-a"></div>' +
+                    '<div class="ld-ghost ld-ghost-b"></div>' +
+                    '<img class="ld-logo" src="' + logoSrc + '" alt="" width="336" height="139">' +
+                    '<div class="ld-sheen"><i></i></div>' +
+                    '<div class="ld-edge"></div>' +
+                '</div>' +
+                '<p class="ld-tag">AAA AND MOBILE GAME DESIGN COLLEGE</p>' +
+                '<div class="ld-xp">' +
+                    '<div class="ld-xp-meta"><span class="ld-status">LOADING ENGINE</span><span class="ld-pct">0%</span></div>' +
+                    '<div class="ld-segs">' + rep(20, '<i></i>') + '</div>' +
+                    '<div class="ld-chips">' + PROGRAMMES.map(p => '<span class="ld-chip">' + p + '</span>').join('') + '</div>' +
+                '</div>' +
+                '<div class="ld-press">PRESS START</div>' +
+            '</div>' +
+            '<div class="ld-hint">' + (touch ? 'TAP TO SKIP' : 'PRESS ANY KEY TO SKIP') + '</div>' +
+            '<div class="ld-crt"></div>';
 
-        // Logo breathes out (slight scale-up + fade)
-        .to(logo, { opacity: 0, scale: 1.04, duration: 0.38, ease: 'power2.in' }, 'out+=0.05')
+        document.body.insertBefore(loader, document.body.firstChild);
 
-        // Corners recede back to their corner positions
-        .to(cornerTL, { opacity: 0, x: -10, y: -10, duration: 0.26, ease: 'power2.in' }, 'out+=0.10')
-        .to(cornerTR, { opacity: 0, x: 10, y: -10, duration: 0.26, ease: 'power2.in' }, 'out+=0.13')
-        .to(cornerBL, { opacity: 0, x: -10, y: 10, duration: 0.26, ease: 'power2.in' }, 'out+=0.16')
-        .to(cornerBR, { opacity: 0, x: 10, y: 10, duration: 0.26, ease: 'power2.in' }, 'out+=0.19')
+        // Body is revealed now; the loader sits on top (z-index 99999) while it plays.
+        // html.ld-mount makes the reveal instant (style.css): with the usual 0.5s body
+        // fade the root canvas (always the dark --bg-void until the header fixes the
+        // theme) would show through the loader as it fades in, a dark flash for light
+        // visitors. The shell goes in this same task, so there is no gap frame.
+        document.documentElement.classList.add('ld-mount');
+        document.body.classList.add('loaded');
+        shellOff();
+        setTimeout(() => document.body.classList.add('loaded'), 3000);
 
-        // Diamonds fade
-        .to([diaSm, diaLg], { opacity: 0, duration: 0.28 }, 'out+=0.10')
+        // ── Refs ─────────────────────────────────────────────────────────────
+        const q = s => loader.querySelector(s);
+        const qAll = s => Array.prototype.slice.call(loader.querySelectorAll(s));
+        const floor = q('.ld-floor'), glow = q('.ld-glow');
+        const brs = qAll('.ld-b path');
+        const topL = q('.ld-p1'), topR = q('.ld-season');
+        const logoWrap = q('.ld-logo-wrap'), logo = q('.ld-logo');
+        const ghostA = q('.ld-ghost-a'), ghostB = q('.ld-ghost-b'), edge = q('.ld-edge');
+        const tag = q('.ld-tag'), xp = q('.ld-xp'), press = q('.ld-press'), hint = q('.ld-hint');
+        const status = q('.ld-status'), pct = q('.ld-pct');
+        const segs = qAll('.ld-segs i');
+        const chips = qAll('.ld-chip');
+        const cover = q('.ld-cover'), glCanvas = q('.ld-gl');
+        const sheen = q('.ld-sheen'), sheenBar = q('.ld-sheen i'), crt = q('.ld-crt');
+        const stage = q('.ld-stage');
+        const hud = [topL, topR];
 
-        // Entire loader panel slides up and off screen — then removes itself
-        .to(loader, {
-            yPercent: -100,
-            duration: 0.62,
-            ease: 'power3.inOut',
-            onComplete: () => loader.remove()
-        }, 'out+=0.28');
+        // ── Initial states ───────────────────────────────────────────────────
+        gsap.set([floor, glow], { opacity: 0 });
+        gsap.set(brs, { strokeDashoffset: 1 });
+        gsap.set(hud, { clipPath: 'inset(0 100% 0 0)' });
+        gsap.set([logo, ghostA, ghostB], { clipPath: 'inset(0 100% 0 0)' });
+        gsap.set(edge, { xPercent: -100, opacity: 0 });
+        gsap.set([ghostA, ghostB], { opacity: 0 });
+        gsap.set([tag, xp], { opacity: 0, y: 10 });
+        gsap.set([press, hint, sheen, crt], { opacity: 0 });
+        gsap.set(sheenBar, { xPercent: -110, skewX: -18 });
+
+        // ── State shared by timeline, gate, skip and failsafes ──────────────
+        // Gate: the exit waits for the page's load event and, on home, for the hero to be
+        // able to draw a real frame (homeCanvas fires iidea:hero-ready), so nothing pops in
+        // behind the opening. Never longer than the 4s ceiling.
+        let pageLoaded = document.readyState === 'complete';
+        let heroOk = !isHome || !!window.__heroReady;
+        let released = pageLoaded && heroOk;                  // may the exit start?
+        let gateWait = 0;                                     // ms parked at the gate (QA)
+        let waiting = false;                                  // timeline parked at the gate
+        let skipped = false;
+        let done = false;
+        let ceilTimer = 0, hardTimer = 0, logoTimer = 0;
+        let waitingLogo = false;                              // parked at ignition for the renderer
+        let fallback = null;                                  // the CRT exit, once started
+        let guardRaf = 0, guardVis = null;
+        const W0 = window.innerWidth, H0 = window.innerHeight;
+
+        // Exit tiers. The aperture runs only when the renderer is built (logo field +
+        // WebGL), the entrance frame guard did not call the device slow, and the
+        // window was not resized or rotated by more than 15%. Anything else, and lite
+        // devices from the start, get the CRT power off. Decided at ignition.
+        const portal = { ok: false, failed: lite, slow: false, resized: false, field: null, gl: null };
+        const guard = { verdict: lite ? 'skipped (lite)' : 'pending', median: 0 };
+        let exitMode = '';
+        // Everything the shader draws, so every tween just changes this and redraws.
+        const bl = { T: 0, Tmax: 1200, time: 0, rect: [0, 0, 1, 1], scale: 1 };
+
+        const tl = gsap.timeline({ paused: true, defaults: { ease: 'power2.out' } });
+        if (qa) window.__iideaLoaderTL = tl;
+
+        function finish() {
+            if (done) return;
+            done = true;
+            parallaxOff();
+            try { localStorage.setItem('iidea_opening_seen', String(Date.now())); } catch (e) { /* private mode */ }
+            clearTimeout(ceilTimer);
+            clearTimeout(hardTimer);
+            clearTimeout(logoTimer);
+            stopGuard();
+            window.removeEventListener('load', onPageLoad);
+            window.removeEventListener('iidea:hero-ready', onHeroReady);
+            window.removeEventListener('keydown', onKey, true);
+            window.removeEventListener('resize', onResize);
+            loader.removeEventListener('pointerdown', skip);
+            tl.kill();
+            if (fallback) fallback.kill();
+            if (portal.gl) portal.gl.destroy();
+            loader.remove();
+            document.documentElement.classList.remove('ld-mount');
+            document.body.classList.add('loaded');
+            markOut();   // also covers the 7s hard failsafe
+        }
+
+        function draw() {
+            if (!portal.ok || done) return;
+            bl.time = tl.time();
+            portal.gl.draw(bl);
+        }
+
+        // Fits the distance field exactly over the visible <img> (object-fit:
+        // contain) and works out how far the opening must travel to clear the
+        // farthest corner.
+        function align() {
+            if (!portal.ok) return;
+            const f = portal.field, vb = f.vb;
+            const r = logo.getBoundingClientRect();
+            const s = Math.min(r.width / vb[2], r.height / vb[3]);
+            const lx = r.left + (r.width - vb[2] * s) / 2, ly = r.top + (r.height - vb[3] * s) / 2;
+            const k = vb[2] * s / f.iw;                       // CSS px per field texel
+            bl.scale = k;
+            bl.rect = [lx - f.pad * k, ly - f.pad * k, f.w * k, f.h * k];
+            const W = window.innerWidth, H = window.innerHeight;
+            const distAt = (x, y) => {
+                const qx = Math.min(Math.max(x, bl.rect[0]), bl.rect[0] + bl.rect[2] - 1);
+                const qy = Math.min(Math.max(y, bl.rect[1]), bl.rect[1] + bl.rect[3] - 1);
+                const i = Math.floor((qy - bl.rect[1]) / k) * f.w + Math.floor((qx - bl.rect[0]) / k);
+                return f.sd[i] * k + Math.hypot(x - qx, y - qy);
+            };
+            // The shader clears a pixel once d + wobble < 0.84 T (feather = 0.16 T), and the
+            // wobble swings at most 3% of the short side: solve for the farthest corner, + 2%.
+            const far = Math.max(distAt(0, 0), distAt(W, 0), distAt(0, H), distAt(W, H));
+            bl.Tmax = 1.02 * (far + Math.min(W, H) * 0.03 + 4) / 0.84;
+            portal.gl.resize(W, H);
+            report();
+        }
+
+        function report() {
+            if (!qa) return;
+            window.__iideaLoaderCtx = {
+                tier: lite ? 'lite' : 'full', cut: quick ? 'quick' : 'full', portalOk: portal.ok, slow: portal.slow, resized: portal.resized,
+                guard: guard.verdict, guardMedianMs: guard.median, exit: exitMode || 'undecided', Tmax: Math.round(bl.Tmax),
+                zone: zone, home: isHome, pageLoaded: pageLoaded, heroReady: heroOk, gateWaitMs: Math.round(gateWait)
+            };
+        }
+
+        // Frame guard: the median frame time over the first 25 frames of the
+        // entrance. Above 28ms (under about 36fps) the aperture would stutter, so the
+        // exit becomes the CRT and the device is promoted to lite for the session,
+        // exactly as initPerfGovernor does. Abstains if the tab is hidden while it
+        // samples (a starved rAF reads as a false stall).
+        function startGuard() {
+            if (portal.failed) return;
+            const force = /[?&]guard=slow\b/.test(location.search) && !!qa;
+            const ts = [];
+            let hiddenDuring = document.hidden;
+            guardVis = () => { if (document.hidden) hiddenDuring = true; };
+            document.addEventListener('visibilitychange', guardVis);
+            const step = t => {
+                if (done) { stopGuard(); return; }
+                ts.push(t);
+                if (ts.length < 26) { guardRaf = requestAnimationFrame(step); return; }
+                stopGuard();
+                if (hiddenDuring && !force) { guard.verdict = 'abstained (hidden)'; report(); return; }
+                const d = [];
+                for (let i = 1; i < ts.length; i++) d.push(ts[i] - ts[i - 1]);
+                d.sort((a, b) => a - b);
+                guard.median = +d[d.length >> 1].toFixed(1);
+                if (force || guard.median > 28) {
+                    guard.verdict = force ? 'slow (forced)' : 'slow';
+                    portal.slow = true;
+                    if (!force) {
+                        try { sessionStorage.setItem('iidea_perf_lite', '1'); } catch (e) { /* private mode */ }
+                        if (window.__PERF) window.__PERF.lite = true;
+                        document.documentElement.classList.add('perf-lite');
+                    }
+                } else {
+                    guard.verdict = 'ok';
+                }
+                report();
+            };
+            guardRaf = requestAnimationFrame(step);
+        }
+
+        function stopGuard() {
+            cancelAnimationFrame(guardRaf);
+            if (guardVis) { document.removeEventListener('visibilitychange', guardVis); guardVis = null; }
+        }
+
+        function onResize() {
+            if (done || fallback) return;
+            // A rotation or a big window change mid opening: the field, the travel and
+            // the canvas no longer match, so take the CRT (at once if already opening).
+            const big = Math.abs(window.innerWidth - W0) > W0 * 0.15 || Math.abs(window.innerHeight - H0) > H0 * 0.15;
+            if (big) {
+                portal.resized = true;
+                report();
+                if (tl.time() >= tl.labels.dive) exitCrt();
+                return;
+            }
+            // Small changes (a phone's URL bar showing or hiding) just refit.
+            if (!portal.ok) return;
+            align();
+            if (tl.time() < tl.labels.dive) opening.invalidate();
+            else draw();
+        }
+
+        // Pointer parallax (fine pointer only, not lite): the logo drifts a few px with the
+        // cursor and the floor slides the other way, so the stage feels alive while loading.
+        // Zeroed at ignition, so the aperture aligns to the logo at rest.
+        let onPointer = null;
+        function parallaxOn() {
+            if (touch || lite || !window.matchMedia('(hover: hover) and (pointer: fine)').matches) return;
+            const lx = gsap.quickTo(logoWrap, 'x', { duration: 0.6, ease: 'power3' });
+            const ly = gsap.quickTo(logoWrap, 'y', { duration: 0.6, ease: 'power3' });
+            const fx = gsap.quickTo(floor, 'x', { duration: 0.9, ease: 'power3' });
+            onPointer = e => {
+                const nx = e.clientX / window.innerWidth * 2 - 1, ny = e.clientY / window.innerHeight * 2 - 1;
+                lx(nx * 6); ly(ny * 6); fx(nx * -14);
+            };
+            window.addEventListener('pointermove', onPointer, { passive: true });
+        }
+        function parallaxOff() {
+            if (!onPointer) return;
+            window.removeEventListener('pointermove', onPointer);
+            onPointer = null;
+            gsap.to(logoWrap, { x: 0, y: 0, duration: 0.25, ease: 'power2.out', overwrite: 'auto' });
+            gsap.to(floor, { x: 0, duration: 0.25, ease: 'power2.out', overwrite: 'auto' });
+        }
+
+        // CRT power off: the lite and failure exit. The content clears, the whole
+        // loader collapses to a thin accent line across the middle, then to a point,
+        // then goes out. One clip-path and one 2px line, nothing else to render.
+        function exitCrt() {
+            if (done || fallback) return;
+            tl.pause();
+            parallaxOff();
+            exitMode = 'crt';
+            report();
+            loader.classList.remove('ld-ready');
+            loader.style.pointerEvents = 'none';
+            fallback = gsap.timeline({ onComplete: finish })
+                .to([stage, hint, topL, topR, floor, glow, glCanvas], { opacity: 0, duration: 0.14, ease: 'power1.out' }, 0)
+                .to(brs, { strokeDashoffset: -1, duration: 0.2, ease: 'power2.in' }, 0)
+                .fromTo(loader, { clipPath: 'inset(0% 0% 0% 0%)' },
+                    { clipPath: 'inset(49.7% 0% 49.7% 0%)', duration: 0.24, ease: 'power3.in' }, 0.12)
+                .to(crt, { opacity: 1, duration: 0.1, ease: 'power1.out' }, 0.22)
+                .call(markOut, null, 0.36)            // the page is all but uncovered here
+                // fromTo with all four values spelled out: the browser shortens the
+                // computed inset to two values, and a plain .to then pairs the numbers
+                // wrongly (the bottom edge jumped back to about 6%, re-covering the page)
+                .fromTo(loader, { clipPath: 'inset(49.7% 0% 49.7% 0%)' },
+                    { clipPath: 'inset(49.7% 49.8% 49.7% 49.8%)', duration: 0.16, ease: 'power2.in', immediateRender: false }, 0.38)
+                .to(loader, { opacity: 0, duration: 0.1, ease: 'none' }, 0.5);
+            if (qa) window.__iideaLoaderCRT = fallback;
+        }
+
+        // Ignition decides the exit. If the renderer is still being built, park
+        // briefly for it rather than cut to the CRT at once.
+        function ignite() {
+            parallaxOff();
+            if (portal.slow || portal.resized) { exitCrt(); return; }
+            if (portal.ok) {
+                exitMode = 'aperture';
+                align();
+                // Haptic tick, only after a tap: Chrome blocks (and logs) vibrate before any user activation.
+                const ua = navigator.userActivation;
+                if (touch && navigator.vibrate && ua && ua.hasBeenActive) { try { navigator.vibrate(12); } catch (e) { /* blocked */ } }
+                return;
+            }
+            if (!portal.failed && !done) {
+                waitingLogo = true;
+                tl.pause();
+                logoTimer = setTimeout(() => { waitingLogo = false; exitCrt(); }, 900);
+                return;
+            }
+            exitCrt();
+        }
+
+        function portalFailed(err) {
+            portal.failed = true;
+            portal.ok = false;
+            if (window.console) console.warn('[loader] aperture off:', err);
+            if (waitingLogo) { waitingLogo = false; clearTimeout(logoTimer); exitCrt(); }
+            // Lost mid exit: the canvas is now blank, so just get out of the way.
+            else if (tl.time() > tl.labels.ignite) finish();
+        }
+
+        if (!portal.failed) {
+            fetch(logoSrc)
+                .then(res => { if (!res.ok) throw new Error('logo ' + res.status); return res.text(); })
+                .then(logoDistanceField)
+                .then(field => {
+                    if (done) return;
+                    const gl = createLogoAperture(glCanvas, field, dark, portalFailed);
+                    if (!gl) throw new Error('webgl');
+                    portal.field = field;
+                    portal.gl = gl;
+                    portal.ok = true;
+                    align();
+                    draw();   // compile and upload now, not on the ignition frame
+                    if (waitingLogo) { waitingLogo = false; clearTimeout(logoTimer); ignite(); if (!fallback) tl.resume(); }
+                })
+                .catch(portalFailed);
+        }
+
+        function release() {
+            if (released && !waiting) return;
+            released = true;
+            if (waiting) { waiting = false; gateWait = performance.now() - gateWait; tl.resume(); }
+            report();
+        }
+
+        function onPageLoad() { pageLoaded = true; if (heroOk) release(); else report(); }
+        function onHeroReady() { heroOk = true; if (pageLoaded) release(); else report(); }
+
+        function skip() {
+            if (skipped || done || tl.time() >= tl.labels.ignite) return;
+            skipped = true;
+            released = true;
+            if (waiting) gateWait = performance.now() - gateWait;
+            waiting = false;
+            tl.pause();
+            // Fast forward to ignition (never straight to the end), so a skipped
+            // opening still gets the sheen and the aperture. ignite() may park or fall back.
+            tl.tweenTo('ignite', {
+                duration: 0.35, ease: 'power1.in',
+                onComplete: () => { if (!done && !waitingLogo && !fallback) tl.play(); }
+            });
+        }
+
+        function onKey(e) {
+            if (e.key === 'Tab' || e.key === 'Shift' || e.metaKey || e.ctrlKey || e.altKey) return;
+            skip();
+        }
+
+        // ── Timing: one timeline, two cuts ───────────────────────────────────
+        // Only positions and durations differ; every beat, gate, guard and exit is shared.
+        // Quick: HUD already up (no draw in), a short logo reveal, a fast bar, a shorter
+        // sheen and aperture. Full ends at 4.02s, quick at 2.25s (plus any gate wait).
+        const C = quick ? {
+            floor: 0.2, br: 0, brDur: 0.01, brStagger: 0, top: 0, topDur: 0.01, topStagger: 0,
+            logo: 0.05, logoDur: 0.3, logoSteps: 8, ghost: 0.08, ghostDur: 0.3,
+            tag: 0.1, xp: 0.1, hint: 0.15, uiDur: 0.3, bar: 0.15, barDur: 0.5, gate: 0.7, fill: 0.2,
+            sheen: 0.45, dive: 0.35, open: 1.0, out: 0.45
+        } : {
+            floor: 0.5, br: 0.1, brDur: 0.55, brStagger: 0.07, top: 0.28, topDur: 0.5, topStagger: 0.08,
+            logo: 0.45, logoDur: 0.7, logoSteps: 16, ghost: 0.6, ghostDur: 0.6,
+            tag: 0.95, xp: 1.0, hint: 1.1, uiDur: 0.42, bar: 1.0, barDur: 1.0, gate: 2.05, fill: 0.32,
+            sheen: 0.6, dive: 0.5, open: 1.15, out: 0.55
+        };
+
+        // ── Entrance ─────────────────────────────────────────────────────────
+        tl.to([floor, glow], { opacity: 1, duration: C.floor }, 0)
+            .to(brs, { strokeDashoffset: 0, duration: C.brDur, stagger: C.brStagger }, C.br)
+            .to(hud, { clipPath: 'inset(0 0% 0 0)', duration: C.topDur, ease: 'steps(12)', stagger: C.topStagger }, C.top);
+
+        // Logo assembles in pixel steps behind a travelling scan edge, colour ghosts converge.
+        const logoSteps = 'steps(' + C.logoSteps + ')';
+        tl.to([logo, ghostA, ghostB], { clipPath: 'inset(0 0% 0 0)', duration: C.logoDur, ease: logoSteps }, C.logo)
+            .set(edge, { opacity: 1 }, C.logo)
+            .to(edge, { xPercent: 0, duration: C.logoDur, ease: logoSteps }, C.logo)
+            .to(edge, { opacity: 0, duration: 0.15 }, C.logo + C.logoDur);
+
+        // Colour ghosts converge onto the logo and are gone once it has landed, so the
+        // resting logo is clean (no permanent fringe or offset print).
+        if (dark) {
+            tl.fromTo(ghostA, { opacity: 0.85, x: -14 }, { opacity: 0, x: 0, duration: C.ghostDur, ease: 'steps(6)' }, C.ghost)
+                .fromTo(ghostB, { opacity: 0.85, x: 14 }, { opacity: 0, x: 0, duration: C.ghostDur, ease: 'steps(6)' }, C.ghost);
+        } else {
+            tl.fromTo(ghostA, { opacity: 0.9, x: -10, y: -8 }, { opacity: 0, x: 0, y: 0, duration: C.ghostDur, ease: 'steps(6)' }, C.ghost)
+                .fromTo(ghostB, { opacity: 0.8, x: 10, y: 6 }, { opacity: 0, x: 0, y: 0, duration: C.ghostDur * 0.85, ease: 'steps(5)' }, C.ghost);
+        }
+
+        tl.to(tag, { opacity: 1, y: 0, duration: C.uiDur }, C.tag)
+            .to(xp, { opacity: 1, y: 0, duration: C.uiDur }, C.xp)
+            .to(hint, { opacity: 1, duration: C.uiDur }, C.hint);
+
+        // Speed ramp: the floor grid runs faster as the bar fills (1x to 2.5x), through the
+        // Web Animations API so the CSS keyframe keeps its foreshortening and never jumps.
+        // (The lite tier has no grid animation, so there is nothing to ramp.)
+        const gridEl = q('.ld-floor-grid');
+        const gridAnim = gridEl && gridEl.getAnimations ? gridEl.getAnimations()[0] : null;
+        if (gridAnim) {
+            const ramp = { r: 1 };
+            const setRate = () => {
+                if (gridAnim.updatePlaybackRate) gridAnim.updatePlaybackRate(ramp.r);
+                else gridAnim.playbackRate = ramp.r;
+            };
+            tl.fromTo(ramp, { r: 1 }, { r: 2.5, duration: C.gate - C.bar, ease: 'power1.inOut', onUpdate: setRate }, C.bar);
+        }
+
+        // ── XP bar ───────────────────────────────────────────────────────────
+        const prog = { v: 0 };
+        const STATUS = ['LOADING ENGINE', 'COMPILING SHADERS', 'BUILDING ZONE: ' + zone, 'PLAYER 1 READY'];
+        let lit = -1, unlocked = -1;
+        function paint() {
+            const n = Math.round(prog.v);
+            pct.textContent = n + '%';
+            status.textContent = n < 25 ? STATUS[0] : n < 55 ? STATUS[1] : n < 96 ? STATUS[2] : STATUS[3];
+            let u = 0;
+            while (u < CHIP_AT.length && n >= CHIP_AT[u]) u++;
+            if (u !== unlocked) {
+                unlocked = u;
+                for (let i = 0; i < chips.length; i++) chips[i].classList.toggle('on', i < u);
+            }
+            const on = Math.floor(n / 5);                    // 0..20 segments
+            if (on === lit) return;
+            lit = on;
+            for (let i = 0; i < segs.length; i++) {
+                segs[i].classList.toggle('on', i < on);
+                segs[i].classList.toggle('lead', i === on - 1 && n < 100);
+            }
+        }
+        paint();
+
+        // 0 to 90 on a timer; then the timeline parks at the gate until the page has
+        // really loaded (or the ceiling hits), so a slow phone is not lied to.
+        tl.to(prog, { v: 90, duration: C.barDur, ease: 'power2.out', onUpdate: paint }, C.bar)
+            .addLabel('gate', C.gate)
+            .call(() => { if (!released) { waiting = true; gateWait = performance.now(); tl.pause(); } }, null, 'gate')
+            .to(prog, { v: 100, duration: C.fill, ease: 'power2.inOut', onUpdate: paint }, 'gate')
+            .addLabel('ignite', '>')
+            .call(() => loader.classList.add('ld-ready'), null, 'ignite')
+            .set(press, { opacity: 1 }, 'ignite')
+            .call(ignite, null, 'ignite');
+
+        // ── Ignition: one accent sheen crosses the logo. Nothing else moves.
+        tl.set(sheen, { opacity: 1 }, 'ignite')
+            .fromTo(sheenBar, { xPercent: -110 }, { xPercent: 260, duration: C.sheen, ease: 'power2.inOut' }, 'ignite+=0.04')
+            .addLabel('dive', 'ignite+=' + C.dive);
+
+        // ── Aperture: the flat cover hands over to the shader cover in one frame
+        // (identical pixels: the logo still sits on top), then the logo fades while
+        // the opening grows out of its letters and feathers into soft light.
+        // (Sets and tweens, not calls, so a ?loader=hold seek renders it; align()
+        // runs lazily at that first render for the same reason.)
+        const opening = gsap.fromTo(bl, { T: 0 }, {
+            T: () => bl.Tmax, duration: C.open, ease: 'power3.inOut', onUpdate: draw, immediateRender: false
+        });
+        // the ready blink is a CSS animation (it would override the fade), so drop it first
+        tl.call(() => loader.classList.remove('ld-ready'), null, 'dive')
+            .set(loader, { pointerEvents: 'none' }, 'dive')
+            .set(cover, { visibility: () => { align(); return 'hidden'; } }, 'dive')
+            .set(glCanvas, { visibility: 'visible' }, 'dive')
+            .to([tag, xp, hint, press, topL, topR, floor, glow], { opacity: 0, duration: 0.3, ease: 'power1.out' }, 'dive')
+            .to(brs, { strokeDashoffset: -1, duration: 0.35, ease: 'power2.in', stagger: 0.03 }, 'dive')
+            .to(logoWrap, { opacity: 0, duration: 0.35, ease: 'power1.in' }, 'dive+=0.05')
+            .add(opening, 'dive')
+            .call(markOut, null, 'dive+=' + C.out);   // hero intro starts as the aperture opens
+
+        tl.eventCallback('onComplete', finish);
+
+        // ── Go ───────────────────────────────────────────────────────────────
+        if (qa === 'hold') { tl.pause(0); return; }   // QA: freeze at frame 0, no failsafes
+
+        window.addEventListener('load', onPageLoad, { once: true });
+        window.addEventListener('iidea:hero-ready', onHeroReady);
+        window.addEventListener('keydown', onKey, true);
+        window.addEventListener('resize', onResize);
+        loader.addEventListener('pointerdown', skip);
+        parallaxOn();
+        ceilTimer = setTimeout(release, 4000);        // never wait longer than 4s for the page
+        // Hard failsafe: if the timeline stalls (background tab, runtime error) the overlay
+        // must not cover the page forever.
+        hardTimer = setTimeout(finish, 7000);
+
+        // Start once the HUD fonts are ready (or after 500ms), so text does not swap mid animation.
+        const fonts = document.fonts && document.fonts.load
+            ? Promise.all([document.fonts.load('700 14px Orbitron'), document.fonts.load('600 12px Rajdhani')])
+            : Promise.resolve();
+        Promise.race([fonts.catch(() => { }), new Promise(r => setTimeout(r, 500))])
+            .then(() => { if (!done && !skipped) { tl.play(); startGuard(); } });
+    }
+}
+
+// ─── Opening animation: logo distance field ──────────────────────────────────
+// Rasterises the official logo file (the same file the loader shows, never
+// redrawn) and computes a signed distance field from its own pixels: texel
+// distance to the nearest ink, negative inside the letters. Packed as 16 bits in
+// LUMINANCE_ALPHA, which stays exact under LINEAR filtering because the packing
+// is linear. Also returns the raw floats so JS can measure the corners.
+// The transform runs in an inline worker (10 to 17ms on a desktop, several times
+// that on a phone, while the entrance is animating); main thread if that fails.
+function logoDistanceField(svgText) {
+    const m = /viewBox="([^"]+)"/.exec(svgText);
+    const vb = m ? m[1].trim().split(/[\s,]+/).map(Number) : [];
+    if (vb.length !== 4 || !(vb[2] > 0 && vb[3] > 0)) return Promise.reject(new Error('logo viewBox'));
+    const IW = 512, PAD = 32, R = 256;                  // field texels across the logo, margin, range
+    const IH = Math.round(IW * vb[3] / vb[2]);
+    const w = IW + 2 * PAD, h = IH + 2 * PAD;
+    return new Promise((resolve, reject) => {
+        const url = URL.createObjectURL(new Blob([svgText], { type: 'image/svg+xml' }));
+        const img = new Image();
+        img.onload = () => {
+            let alpha;
+            try {
+                const c = document.createElement('canvas');
+                c.width = w; c.height = h;
+                const x = c.getContext('2d');
+                x.drawImage(img, PAD, PAD, IW, IH);
+                const px = x.getImageData(0, 0, w, h).data;
+                alpha = new Uint8Array(w * h);
+                for (let i = 0; i < alpha.length; i++) alpha[i] = px[i * 4 + 3];
+            } catch (err) { reject(err); return; } finally { URL.revokeObjectURL(url); }
+            const done = r => resolve({ vb: vb, w: w, h: h, iw: IW, pad: PAD, range: R, sd: r.sd, packed: r.packed });
+            const onMain = () => { try { done(fieldFromAlpha(alpha, w, h, R)); } catch (err) { reject(err); } };
+            let worker = null, wurl = '';
+            try {
+                wurl = URL.createObjectURL(new Blob([edt1d.toString(), edt2d.toString(), fieldFromAlpha.toString(),
+                    'onmessage=function(e){var d=e.data,r=fieldFromAlpha(d.a,d.w,d.h,d.R);postMessage(r,[r.sd.buffer,r.packed.buffer]);};'],
+                    { type: 'text/javascript' }));
+                worker = new Worker(wurl);
+            } catch (err) { worker = null; }
+            if (!worker) { if (wurl) URL.revokeObjectURL(wurl); onMain(); return; }
+            const stop = () => { worker.terminate(); URL.revokeObjectURL(wurl); };
+            worker.onmessage = e => { stop(); done(e.data); };
+            worker.onerror = e => { e.preventDefault(); stop(); onMain(); };
+            worker.postMessage({ a: alpha, w: w, h: h, R: R });
+        };
+        img.onerror = () => { URL.revokeObjectURL(url); reject(new Error('logo raster')); };
+        img.src = url;
+    });
+}
+
+// Alpha mask to signed distance (floats, and the 16 bit packing). Self contained:
+// it is also shipped to the worker as source text, together with the two EDT helpers.
+function fieldFromAlpha(a, w, h, R) {
+    const n = w * h, INF = 1e20;
+    const out = new Float64Array(n), inn = new Float64Array(n);
+    for (let i = 0; i < n; i++) {
+        const ink = a[i] > 127;
+        out[i] = ink ? 0 : INF;
+        inn[i] = ink ? INF : 0;
+    }
+    edt2d(out, w, h);
+    edt2d(inn, w, h);
+    const sd = new Float32Array(n), packed = new Uint8Array(n * 2);
+    for (let i = 0; i < n; i++) {
+        const v = out[i] > 0 ? Math.sqrt(out[i]) - 0.5 : 0.5 - Math.sqrt(inn[i]);
+        sd[i] = v;
+        const e = Math.round(Math.min(1, Math.max(0, v / (2 * R) + 0.5)) * 65535);
+        packed[i * 2] = e >> 8;
+        packed[i * 2 + 1] = e & 255;
+    }
+    return { sd: sd, packed: packed };
+}
+
+// Exact squared Euclidean distance transform (Felzenszwalb and Huttenlocher), in place.
+function edt2d(f, w, h) {
+    const n = Math.max(w, h);
+    const g = new Float64Array(n), d = new Float64Array(n), v = new Int32Array(n), z = new Float64Array(n + 1);
+    for (let x = 0; x < w; x++) {
+        for (let y = 0; y < h; y++) g[y] = f[y * w + x];
+        edt1d(g, h, d, v, z);
+        for (let y = 0; y < h; y++) f[y * w + x] = d[y];
+    }
+    for (let y = 0; y < h; y++) {
+        for (let x = 0; x < w; x++) g[x] = f[y * w + x];
+        edt1d(g, w, d, v, z);
+        for (let x = 0; x < w; x++) f[y * w + x] = d[x];
+    }
+}
+
+function edt1d(f, n, d, v, z) {
+    let k = 0;
+    v[0] = 0; z[0] = -Infinity; z[1] = Infinity;
+    for (let q = 1; q < n; q++) {
+        let s = ((f[q] + q * q) - (f[v[k]] + v[k] * v[k])) / (2 * q - 2 * v[k]);
+        while (s <= z[k]) {
+            k--;
+            s = ((f[q] + q * q) - (f[v[k]] + v[k] * v[k])) / (2 * q - 2 * v[k]);
+        }
+        k++;
+        v[k] = q; z[k] = s; z[k + 1] = Infinity;
+    }
+    k = 0;
+    for (let q = 0; q < n; q++) {
+        while (z[k + 1] < q) k++;
+        d[q] = (q - v[k]) * (q - v[k]) + f[v[k]];
+    }
+}
+
+// ─── Opening animation: aperture renderer ────────────────────────────────────
+// One full screen WebGL1 pass. It draws the loader cover everywhere except where
+// the logo's distance is below the opening front T, so at T = 0 the holes are
+// exactly the letters (hidden under the logo) and as T grows the opening swells
+// out of every letter at once, merging into one shape. The edge feathers from a
+// crisp line to about 160px of soft light as it opens, with a faint accent tint
+// in the feather and one slow, low amplitude wobble so it is not a mechanical
+// offset of the letters. Beyond the field's box the distance is continued as
+// (distance at the clamped edge + straight line), which is all the far field needs.
+// Returns null if WebGL or the shader is unavailable; onLost fires on context loss.
+function createLogoAperture(canvas, field, dark, onLost) {
+    let gl = null;
+    try {
+        gl = canvas.getContext('webgl', { alpha: true, premultipliedAlpha: true, antialias: false, depth: false, stencil: false });
+    } catch (e) { gl = null; }
+    if (!gl) return null;
+
+    const hp = gl.getShaderPrecisionFormat && gl.getShaderPrecisionFormat(gl.FRAGMENT_SHADER, gl.HIGH_FLOAT);
+    const prec = hp && hp.precision > 0 ? 'highp' : 'mediump';
+    const VS = 'attribute vec2 a;void main(){gl_Position=vec4(a,0.0,1.0);}';
+    const FS = 'precision ' + prec + ' float;\n' + `
+uniform sampler2D uF;
+uniform vec2 uRes;     // canvas, CSS px
+uniform float uDpr;
+uniform vec4 uRect;    // field box on screen, CSS px
+uniform float uScale;  // CSS px per field texel
+uniform float uRange;  // field range, texels
+uniform float uT;      // opening front, CSS px beyond the letters
+uniform float uTime;
+uniform vec3 uBg, uA;
+uniform float uTint;   // accent strength inside the feather
+float hash(vec2 p) { p = fract(p * vec2(123.34, 456.21)); p += dot(p, p + 45.32); return fract(p.x * p.y); }
+float noise(vec2 p) {
+    vec2 i = floor(p), f = fract(p); vec2 u = f * f * (3.0 - 2.0 * f);
+    return mix(mix(hash(i), hash(i + vec2(1.0, 0.0)), u.x), mix(hash(i + vec2(0.0, 1.0)), hash(i + vec2(1.0, 1.0)), u.x), u.y);
+}
+void main() {
+    vec2 p = vec2(gl_FragCoord.x, uRes.y * uDpr - gl_FragCoord.y) / uDpr;
+    vec2 q = clamp(p, uRect.xy, uRect.xy + uRect.zw);
+    vec4 t = texture2D(uF, (q - uRect.xy) / uRect.zw);
+    float sd = ((t.r * 65280.0 + t.a * 255.0) / 65535.0 - 0.5) * 2.0 * uRange;
+    float d = sd * uScale + length(p - q);
+    float sz = min(uRes.x, uRes.y);
+    // one slow, broad wobble: organic, never busy
+    vec2 w = p / max(sz * 0.24, 96.0);
+    float n = noise(w + vec2(uTime * 0.12, -uTime * 0.08)) * 0.65 + noise(w * 2.1 + 3.7 - uTime * 0.1) * 0.35 - 0.5;
+    float e = d + n * min(uT * 0.2, sz * 0.06) - uT;     // > 0 means still covered
+    float f = 0.75 + uT * 0.16;                            // feather: crisp at first, soft light at the end
+    float cover = smoothstep(-f, f, e);
+    float band = 1.0 - abs(cover * 2.0 - 1.0);             // peaks in the middle of the feather
+    vec3 rgb = mix(uBg, uA, band * uTint);
+    gl_FragColor = vec4(rgb * cover, cover);
+}`;
+
+    function shader(type, src) {
+        const s = gl.createShader(type);
+        gl.shaderSource(s, src);
+        gl.compileShader(s);
+        if (!gl.getShaderParameter(s, gl.COMPILE_STATUS)) throw new Error(gl.getShaderInfoLog(s) || 'shader');
+        return s;
+    }
+    let prog;
+    try {
+        prog = gl.createProgram();
+        gl.attachShader(prog, shader(gl.VERTEX_SHADER, VS));
+        gl.attachShader(prog, shader(gl.FRAGMENT_SHADER, FS));
+        gl.linkProgram(prog);
+        if (!gl.getProgramParameter(prog, gl.LINK_STATUS)) throw new Error(gl.getProgramInfoLog(prog) || 'link');
+    } catch (err) {
+        if (window.console) console.warn('[loader] shader:', err);
+        return null;
+    }
+    gl.useProgram(prog);
+
+    // one triangle that covers the whole screen
+    gl.bindBuffer(gl.ARRAY_BUFFER, gl.createBuffer());
+    gl.bufferData(gl.ARRAY_BUFFER, new Float32Array([-1, -1, 3, -1, -1, 3]), gl.STATIC_DRAW);
+    const aLoc = gl.getAttribLocation(prog, 'a');
+    gl.enableVertexAttribArray(aLoc);
+    gl.vertexAttribPointer(aLoc, 2, gl.FLOAT, false, 0, 0);
+
+    gl.bindTexture(gl.TEXTURE_2D, gl.createTexture());
+    gl.pixelStorei(gl.UNPACK_ALIGNMENT, 1);
+    gl.texImage2D(gl.TEXTURE_2D, 0, gl.LUMINANCE_ALPHA, field.w, field.h, 0, gl.LUMINANCE_ALPHA, gl.UNSIGNED_BYTE, field.packed);
+    gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_MIN_FILTER, gl.LINEAR);
+    gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_MAG_FILTER, gl.LINEAR);
+    gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_WRAP_S, gl.CLAMP_TO_EDGE);
+    gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_WRAP_T, gl.CLAMP_TO_EDGE);
+
+    const U = {};
+    ['uF', 'uRes', 'uDpr', 'uRect', 'uScale', 'uRange', 'uT', 'uTime', 'uBg', 'uA', 'uTint']
+        .forEach(name => { U[name] = gl.getUniformLocation(prog, name); });
+    const rgb = hex => [1, 3, 5].map(i => parseInt(hex.substr(i, 2), 16) / 255);
+    // Same values as the loader tokens (#site-loader --ld-bg / --ld-a) per skin.
+    gl.uniform1i(U.uF, 0);
+    gl.uniform1f(U.uRange, field.range);
+    gl.uniform3fv(U.uBg, rgb(dark ? '#050510' : '#f3f6fb'));
+    gl.uniform3fv(U.uA, rgb(dark ? '#00ffcc' : '#4361ee'));
+    gl.uniform1f(U.uTint, dark ? 0.2 : 0.1);
+
+    let lost = false, cw = 1, ch = 1, dpr = 1;
+    const onContextLost = e => { e.preventDefault(); lost = true; if (onLost) onLost(new Error('webgl context lost')); };
+    canvas.addEventListener('webglcontextlost', onContextLost);
+
+    return {
+        resize(width, height) {
+            // 1.5x is plenty for a soft moving edge, and keeps the fill cheap on phones
+            dpr = Math.min(window.devicePixelRatio || 1, 1.5);
+            cw = width; ch = height;
+            const bw = Math.round(width * dpr), bh = Math.round(height * dpr);
+            if (canvas.width !== bw || canvas.height !== bh) { canvas.width = bw; canvas.height = bh; }
+        },
+        draw(s) {
+            if (lost) return;
+            gl.viewport(0, 0, canvas.width, canvas.height);
+            gl.uniform2f(U.uRes, cw, ch);
+            gl.uniform1f(U.uDpr, canvas.width / cw);
+            gl.uniform4f(U.uRect, s.rect[0], s.rect[1], s.rect[2], s.rect[3]);
+            gl.uniform1f(U.uScale, s.scale);
+            gl.uniform1f(U.uT, s.T);
+            gl.uniform1f(U.uTime, s.time);
+            gl.drawArrays(gl.TRIANGLES, 0, 3);
+        },
+        destroy() {
+            canvas.removeEventListener('webglcontextlost', onContextLost);
+            const ext = gl.getExtension('WEBGL_lose_context');
+            if (ext && !lost) ext.loseContext();
+        }
+    };
 }
 
 // ─── Update Active Menu Link (called on every Barba transition) ───────────────
@@ -529,7 +1200,7 @@ function initHeader() {
             if (window.innerWidth <= 1024 || window.matchMedia('(hover: none)').matches) {
                 const isOpen = group.classList.contains('submenu-open');
                 // First tap opens the submenu; a second tap on the already-open
-                // parent falls through and navigates — without
+                // parent falls through and navigates (CLAUDE.md §5.5) — without
                 // this, narrow desktop windows could never reach the parent page.
                 if (isOpen) return;
                 e.preventDefault();
@@ -696,7 +1367,7 @@ function initCoursePage(container) {
         if (!window.__majesticPromise) {
             window.__majesticPromise = new Promise(resolve => {
                 const s = document.createElement('script');
-                s.src = 'assets/js/majesticCanvas.js?v=20261015release1';
+                s.src = 'assets/js/majesticCanvas.js?v=20261105home3d';
                 s.onload = resolve;
                 document.head.appendChild(s);
             });
@@ -741,6 +1412,7 @@ function initBarba() {
     barba.init({
         timeout: 5000,        // default 2s hard-navigates on slow connections
         preventRunning: true, // ignore clicks while a transition is in flight
+        prevent: ({ el }) => { const h = el && el.getAttribute && el.getAttribute('href'); return h === 'index.html' || h === './' || h === '/'; },   // the home is its own page, 3D with no Barba: a full load
         transitions: [{
             name: 'shutter-gate',
 

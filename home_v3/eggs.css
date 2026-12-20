@@ -1,0 +1,162 @@
+/* iIDEA home v4: styles for the secrets layer (home_v3/eggs.js, owned by the secrets engineer).
+   Achievement toast, trophy panel, developer console, HUD buttons, the phone dock, floating labels, noclip tags.
+   Same language as the HUD: Orbitron labels, the page tokens (--ink --muted --accent --line --scrim), the readability sheet's plate
+   (--rd-plate) and day accent (--rd-acc) where it exists, a fallback where it does not. Prefix .eg-. Touch targets 44 px.
+   Nothing here glows, flashes or shakes. Everything stays hidden until eggs.js adds html.eg-ready, so a late sheet never shows bare markup. */
+
+.eg-toast, .eg-layer, .eg-back, .eg-con, .eg-dock, .eg-nctag, .eg-ncpad, .eg-ncx, .eg-holdbar, .eg-live { display: none; }
+html.eg-ready .eg-toast, html.eg-ready .eg-layer, html.eg-ready .eg-holdbar { display: block; }
+html.eg-ready .eg-back, html.eg-ready .eg-con { display: flex; }
+html.eg-ready .eg-live { display: block; }
+
+/* ── HUD buttons: the page's own `.hud button` already styles them; these only add the icon and the on state ───────────── */
+.eg-btn { display: inline-flex; align-items: center; gap: 7px; white-space: nowrap; }
+.eg-btn svg { width: 14px; height: 14px; flex: none; }
+.hud .eg-btn[aria-pressed="true"] { border-color: var(--accent); }
+.eg-snd { display: inline-flex; align-items: stretch; gap: 0; }
+.eg-vol { display: none; align-items: center; padding: 0 10px; background: var(--rd-plate, rgba(var(--scrim), 0.4)); border: 1px solid var(--line); border-right: 0; pointer-events: auto; }
+.eg-snd.on .eg-vol { display: inline-flex; }
+.eg-vol input { width: 72px; height: 44px; margin: 0; padding: 0; background: transparent; accent-color: var(--accent); cursor: pointer; touch-action: manipulation; }
+.hud .eg-btn.eg-sndbtn { margin-top: 0; }
+/* the zone label counts taps for the console on touch, so it takes pointer events (the rest of the HUD does not) */
+html.eg-ready .hud.tl { pointer-events: auto; -webkit-user-select: none; user-select: none; -webkit-tap-highlight-color: transparent; }
+html.eg-hot, html.eg-hot body { cursor: pointer; }
+/* the studio viewport label cycles TOP, FRONT, SIDE: it needs to be a target, with a 44 px reach on touch */
+.g3-ed-bar b { pointer-events: auto; cursor: pointer; display: inline-block; padding: 14px 8px; margin: -14px -8px; text-decoration: underline; text-decoration-color: transparent; text-underline-offset: 4px; transition: text-decoration-color 0.25s; }
+.g3-ed-bar b:hover, .g3-ed-bar b:focus-visible { text-decoration-color: currentColor; }
+
+/* ── The phone dock: .hud.tr is hidden under 768, so the trophy lives here (bottom right, clear of the tracker and the rail) ── */
+.eg-dock { position: fixed; right: max(10px, env(safe-area-inset-right)); bottom: max(16px, env(safe-area-inset-bottom)); z-index: 5; }
+.eg-dock button { display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 3px; width: 44px; height: 44px; padding: 0; font-family: 'Orbitron', sans-serif; font-size: 10px; letter-spacing: 0.06em;
+    color: var(--rd-acc, var(--accent)); background: var(--rd-plate, rgba(var(--scrim), 0.85)); border: 1px solid var(--line); cursor: pointer; touch-action: manipulation; -webkit-tap-highlight-color: transparent; }
+.eg-dock svg { width: 16px; height: 16px; }
+.eg-dock button:focus-visible { border-color: var(--accent); }
+@media (max-width: 767px) { html.eg-ready .eg-dock { display: block; } html.eg-ready .hud .eg-btn, html.eg-ready .hud .eg-snd { display: none !important; } }
+body.eg-mode .eg-dock { display: none !important; }
+
+/* ── The achievement toast: the HUD's objective style, bottom centre ───────────────────────────────────────────────── */
+/* bottom: 12 px or more above SCROLL TO START (its top is 91 px from the bottom); width: max-content, or a fixed box shrinks to its longest word and wraps (review A7) */
+.eg-toast { position: fixed; left: 50%; bottom: max(106px, calc(env(safe-area-inset-bottom) + 98px)); z-index: 7; align-items: center; gap: 14px; width: max-content; max-width: min(92vw, 540px);
+    padding: 10px 40px 10px 14px; border-left: 2px solid var(--accent); color: var(--ink); pointer-events: none; opacity: 0; transform: translate(-50%, 10px); transition: opacity 0.45s, transform 0.45s;
+    background: linear-gradient(90deg, var(--rd-plate, rgba(var(--scrim), 0.88)) 0, var(--rd-plate, rgba(var(--scrim), 0.88)) calc(100% - 34px), rgba(var(--scrim), 0) 100%); }
+html.eg-ready .eg-toast { display: flex; }
+.eg-toast.on { opacity: 1; transform: translate(-50%, 0); }
+.eg-toast .eg-ic { flex: none; width: 28px; height: 28px; color: var(--rd-acc, var(--accent)); }
+.eg-toast .eg-ic:empty { display: none; }
+.eg-toast svg { width: 28px; height: 28px; display: block; }
+.eg-toast span { display: block; font-family: 'Orbitron', sans-serif; font-size: 10px; letter-spacing: 0.24em; color: var(--rd-acc, var(--accent)); }
+.eg-toast b { display: block; font-weight: 600; font-size: 19px; letter-spacing: 0.01em; margin-top: 3px; line-height: 1.2; }
+.eg-toast em { display: block; font-style: normal; font-family: 'Orbitron', sans-serif; font-size: 10px; letter-spacing: 0.16em; color: var(--muted); margin-top: 3px; }
+.eg-toast em:empty { display: none; }
+@media (max-width: 767px) { .eg-toast b { font-size: 16px; } }
+/* the compact toast, on a short desktop window (under 800 tall) and in a narrow one: icon and name only, 40 px tall, at most 196 px wide. A short name stays on
+   one line; a long one ("One spare is already banked") takes two inside the same 40 px rather than growing wide. On a short window it stands bottom centre: clear
+   of stage 04's palace above it, 13 px above SCROLL TO START, and clear of stage 01's panel beside it (1280x720: palace to 573 in day, toast 576 to 616, cue from
+   629, toast 542 to 738, panel from 746) */
+@media (min-width: 768px) and (max-height: 799px), (max-width: 767px) { html:not(.five) body:not(.runner) .eg-toast { box-sizing: border-box; height: 40px; bottom: 104px; max-width: 196px; gap: 8px; padding: 0 14px 0 12px; background: var(--rd-plate, rgba(var(--scrim), 0.88)); }
+    html:not(.five) body:not(.runner) .eg-toast .eg-h, html:not(.five) body:not(.runner) .eg-toast em { position: absolute; width: 1px; height: 1px; margin: 0; overflow: hidden; clip-path: inset(50%); white-space: nowrap; } html:not(.five) body:not(.runner) .eg-toast .eg-ic, html:not(.five) body:not(.runner) .eg-toast svg { width: 20px; height: 20px; }
+    html:not(.five) body:not(.runner) .eg-toast b { margin: 0; font-size: 16px; line-height: 1.1; white-space: normal; } }
+/* a narrow window (under 768, not the phone layout): the toast takes the sound question's corner, top right under the header, so it never sits on Player 1, the
+   lamp or the palace near the cue. Every stage's panel ends at x 499 or less there (700x900, 744x1133), so the width leaves it 8 px clear */
+@media (max-width: 767px) { html:not(.five) body:not(.runner) .eg-toast, html:not(.five) body:not(.runner) .eg-toast.on { top: calc(var(--chrome-h) + 10px); bottom: auto; left: auto; right: 10px; max-width: max(160px, calc(100vw - 517px)); transform: none; transition: opacity 0.25s; } }
+@media (prefers-reduced-motion: reduce) and (max-width: 767px) { html:not(.five) body:not(.runner) .eg-toast { transition: none; } }
+.eg-live { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); clip-path: inset(50%); white-space: nowrap; }
+
+/* ── Floating labels: a word that rises from a spot in the world (1UP, INSERT COIN, CHAI) ─────────────────────────── */
+.eg-layer { position: fixed; inset: 0; z-index: 5; pointer-events: none; overflow: hidden; }
+.eg-pop { position: absolute; left: 0; top: 0; will-change: transform; }
+.eg-pop span { display: block; font-family: 'Orbitron', sans-serif; font-size: 11px; font-weight: 700; letter-spacing: 0.16em; white-space: nowrap; padding: 4px 9px;
+    color: var(--ink); background: var(--rd-plate, rgba(var(--scrim), 0.88)); border: 1px solid var(--line); animation: egRise 2s ease-out forwards; }
+body.light .eg-pop span { color: var(--rd-acc, #2a3fb8); }
+@keyframes egRise { 0% { opacity: 0; translate: -50% -20%; } 14% { opacity: 1; translate: -50% -50%; } 72% { opacity: 1; } 100% { opacity: 0; translate: -50% calc(-50% - 34px); } }
+@media (prefers-reduced-motion: reduce) { .eg-pop span { animation: egFade 2s linear forwards; translate: -50% -50%; } @keyframes egFade { 0%, 80% { opacity: 1; } 100% { opacity: 0; } } .eg-toast { transition: opacity 0.2s; transform: translate(-50%, 0); } }
+
+/* the hold under APPLY NOW: a hairline that fills over the three seconds */
+.eg-holdbar { position: fixed; z-index: 5; height: 2px; background: var(--accent); transform-origin: left; transform: scaleX(0); opacity: 0; pointer-events: none; }
+.eg-holdbar.on { opacity: 1; transform: scaleX(1); transition: transform 2.5s linear, opacity 0.2s; }
+
+/* ── The trophy panel ────────────────────────────────────────────────────────────────────────────────────────────── */
+.eg-back { position: fixed; inset: 0; z-index: 9; align-items: center; justify-content: center; padding: 16px; background: rgba(var(--scrim), 0.62);
+    opacity: 0; visibility: hidden; transition: opacity 0.3s, visibility 0s 0.3s; }
+.eg-back.on { opacity: 1; visibility: visible; transition: opacity 0.3s; }
+/* while it fades out it is still visible for 0.3 s: it must not catch a click meant for the trophy under it (review J-G10 round 1, desktop Close then reopen) */
+.eg-back:not(.on) { pointer-events: none; }
+/* the panel is opaque: at 0.97 the page showed through it as ghost text, most of all by day (review A7-09) */
+.eg-panel { width: min(900px, 100%); max-height: min(88svh, 780px); display: flex; flex-direction: column; color: var(--ink); background: rgb(var(--scrim)); border: 1px solid var(--line); }
+.eg-ph { display: flex; align-items: center; gap: 14px; padding: 6px 6px 6px 20px; border-bottom: 1px solid var(--line); }
+.eg-ttl { font-family: 'Orbitron', sans-serif; font-size: 13px; font-weight: 700; letter-spacing: 0.24em; color: var(--rd-acc, var(--accent)); line-height: 1.3; }
+.eg-cnt { font-family: 'Orbitron', sans-serif; font-size: 11px; letter-spacing: 0.2em; color: var(--muted); margin-left: auto; white-space: nowrap; }
+.eg-x { flex: none; width: 44px; height: 44px; display: flex; align-items: center; justify-content: center; color: var(--ink); background: transparent; border: 1px solid transparent; cursor: pointer; touch-action: manipulation; }
+.eg-x:hover, .eg-x:focus-visible { border-color: var(--accent); }
+.eg-x svg { width: 16px; height: 16px; }
+.eg-bar { height: 3px; background: var(--line); }
+.eg-bar i { display: block; height: 100%; background: var(--accent); transform-origin: left; }
+.eg-body { flex: 1 1 auto; min-height: 0; overflow-y: auto; overscroll-behavior: contain; scrollbar-width: thin; scrollbar-color: var(--line) transparent; }
+.eg-grid { padding: 14px 16px 6px; display: grid; grid-template-columns: repeat(3, 1fr); gap: 10px; }
+.eg-slot { position: relative; display: flex; gap: 12px; align-items: flex-start; min-height: 84px; padding: 12px 12px 12px 12px; border: 1px solid var(--line); }
+.eg-slot.got { border-color: var(--accent); background: rgba(var(--scrim), 0.55); }
+.eg-slot svg { width: 26px; height: 26px; flex: none; margin-top: 1px; color: var(--muted); }
+.eg-slot.got svg { color: var(--rd-acc, var(--accent)); }
+.eg-slot b { display: block; font-family: 'Orbitron', sans-serif; font-size: 12px; font-weight: 700; letter-spacing: 0.06em; line-height: 1.3; padding-right: 22px; }
+.eg-slot:not(.got) b { color: var(--muted); }
+.eg-slot .d { display: block; font-size: 15px; font-weight: 500; line-height: 1.3; color: var(--muted); margin-top: 3px; }
+.eg-slot .n { position: absolute; right: 9px; top: 7px; font-family: 'Orbitron', sans-serif; font-size: 10px; letter-spacing: 0.16em; color: var(--muted); }
+.eg-lv { padding: 8px 16px 12px; border-top: 1px solid var(--line); margin-top: 8px; }
+.eg-lv .eg-sub { font-family: 'Orbitron', sans-serif; font-size: 10px; letter-spacing: 0.24em; color: var(--rd-acc, var(--accent)); margin: 6px 0 8px; }
+.eg-chips { display: flex; flex-wrap: wrap; gap: 8px; }
+.eg-chip { display: inline-flex; align-items: center; gap: 8px; min-height: 44px; padding: 0 14px; font-family: 'Orbitron', sans-serif; font-size: 11px; letter-spacing: 0.14em; color: var(--ink); background: transparent; border: 1px solid var(--line); cursor: pointer; touch-action: manipulation; }
+.eg-chip i { width: 14px; height: 14px; border: 1px solid var(--line); flex: none; }
+/* an unlocked livery's swatch has a 1 px accent ring, so a dark body (Night Neon on the night panel) never reads as a locked, empty box (review A7-08) */
+.eg-chip:not(:disabled) i { border-color: var(--rd-acc, var(--accent)); }
+.eg-chip[aria-pressed="true"] { border-color: var(--accent); color: var(--rd-acc, var(--accent)); }
+.eg-chip:disabled { cursor: default; color: var(--muted); opacity: 0.8; }
+.eg-chip:not(:disabled):hover, .eg-chip:focus-visible { border-color: var(--accent); }
+.eg-chip small { font-family: 'Rajdhani', sans-serif; font-size: 13px; letter-spacing: 0.02em; font-weight: 500; color: var(--muted); }
+.eg-pf { flex: none; display: flex; align-items: center; flex-wrap: wrap; gap: 10px 18px; padding: 8px 16px 10px; border-top: 1px solid var(--line); }
+.eg-pf .eg-note { font-family: 'Orbitron', sans-serif; font-size: 10px; letter-spacing: 0.2em; color: var(--muted); margin-right: auto; }
+.eg-pf .eg-snd { display: inline-flex; }
+.eg-pf .eg-btn { background: var(--rd-plate, rgba(var(--scrim), 0.4)); border: 1px solid var(--line); padding: 0 12px; min-height: 44px; font-family: 'Orbitron', sans-serif; font-size: 11px; letter-spacing: 0.16em; color: var(--ink); cursor: pointer; touch-action: manipulation; }
+.eg-pf .eg-btn[aria-pressed="true"] { border-color: var(--accent); color: var(--rd-acc, var(--accent)); }
+.eg-pf .eg-btn:hover, .eg-pf .eg-btn:focus-visible { border-color: var(--accent); }
+.eg-pf .eg-btn.warn { color: var(--ink); }
+@media (max-width: 899px) { .eg-grid { grid-template-columns: repeat(2, 1fr); } }
+@media (max-width: 559px) { .eg-grid { grid-template-columns: 1fr; } .eg-slot { min-height: 0; } .eg-ph { padding-left: 14px; } .eg-grid, .eg-lv, .eg-pf { padding-left: 12px; padding-right: 12px; } .eg-back { padding: 8px; } .eg-panel { max-height: 94svh; } }
+@media (max-height: 480px) and (orientation: landscape) { .eg-panel { max-height: 96svh; } .eg-grid { grid-template-columns: repeat(3, 1fr); } .eg-back { padding: 6px; } }
+@media (prefers-reduced-motion: reduce) { .eg-back { transition: opacity 0.15s; } }
+
+/* ── The developer console: docked to the top (the soft keyboard rises from the bottom) ───────────────────────── */
+.eg-con { position: fixed; left: 50%; top: 0; z-index: 10; flex-direction: column; width: min(800px, 100vw); max-height: min(54svh, 460px); color: var(--ink);
+    background: rgba(var(--scrim), 0.97); border: 1px solid var(--line); border-top: 0; transform: translate(-50%, -104%); transition: transform 0.28s cubic-bezier(0.2, 0.7, 0.2, 1);
+    font: 13px/1.55 ui-monospace, SFMono-Regular, Menlo, Consolas, monospace; visibility: hidden; }
+.eg-con.on { transform: translate(-50%, 0); visibility: visible; }
+.eg-con:not(.on) { transition: transform 0.28s cubic-bezier(0.2, 0.7, 0.2, 1), visibility 0s 0.28s; }
+.eg-con-h { display: flex; align-items: center; gap: 10px; padding: 0 0 0 14px; border-bottom: 1px solid var(--line); font-family: 'Orbitron', sans-serif; font-size: 10px; letter-spacing: 0.24em; color: var(--rd-acc, var(--accent)); }
+.eg-con-h span:nth-child(2) { margin-left: auto; color: var(--muted); letter-spacing: 0.16em; }
+.eg-con-out { flex: 1 1 auto; min-height: 90px; overflow-y: auto; overscroll-behavior: contain; padding: 10px 14px; white-space: pre-wrap; overflow-wrap: anywhere; scrollbar-width: thin; scrollbar-color: var(--line) transparent; }
+.eg-con-out div { margin: 0; padding: 0; }
+.eg-con-out .c { color: var(--rd-acc, var(--accent)); }
+.eg-con-out .m { color: var(--muted); }
+.eg-con-in { display: flex; align-items: center; border-top: 1px solid var(--line); }
+.eg-con-in i { padding: 0 8px 0 14px; font-style: normal; color: var(--rd-acc, var(--accent)); }
+.eg-con-in input { flex: 1; min-width: 0; height: 44px; margin: 0; padding: 0 14px 0 0; background: transparent; border: 0; outline: 0; color: var(--ink); font: inherit; font-size: 16px; caret-color: var(--accent); }
+@media (min-width: 768px) { .eg-con-in input { font-size: 13px; } }
+@media (prefers-reduced-motion: reduce) { .eg-con, .eg-con:not(.on) { transition: none; } }
+
+/* ── Noclip: the free camera shows the world, so the page's overlays step aside; a tag says how to leave ───────── */
+body.eg-fly .stagebox, body.eg-fly .stagebox .st, body.eg-fly .hudgame, body.eg-fly .g3-obj, body.eg-fly .g3-toast, body.eg-fly .g3-pin, body.eg-fly .wpt, body.eg-fly .g3-ed, body.eg-fly .rail, body.eg-fly .cue, body.eg-fly .bh-count { visibility: hidden !important; }
+/* .st.on sets its own visibility: visible, which beats the one inherited from .stagebox; hiding the stage panels themselves is what clears the view and the pointer */
+.eg-nctag { position: fixed; left: 50%; top: max(14px, env(safe-area-inset-top)); z-index: 7; transform: translateX(-50%); padding: 8px 14px; font-family: 'Orbitron', sans-serif; font-size: 10px; letter-spacing: 0.18em;
+    color: var(--ink); background: var(--rd-plate, rgba(var(--scrim), 0.88)); border: 1px solid var(--line); white-space: nowrap; pointer-events: none; max-width: calc(100vw - 24px); overflow: hidden; text-overflow: ellipsis; }
+html.eg-ready body.eg-fly .eg-nctag { display: block; }
+.eg-nctag b { color: var(--rd-acc, var(--accent)); font-weight: 700; }
+.eg-ncpad { position: fixed; left: max(14px, env(safe-area-inset-left)); bottom: max(18px, env(safe-area-inset-bottom)); z-index: 7; width: 156px; height: 156px; }
+html.eg-ready body.eg-fly.eg-touch .eg-ncpad { display: block; }
+.eg-ncpad button { position: absolute; width: 52px; height: 52px; display: flex; align-items: center; justify-content: center; color: var(--rd-acc, var(--accent)); background: var(--rd-plate, rgba(var(--scrim), 0.85));
+    border: 1px solid var(--line); touch-action: none; -webkit-touch-callout: none; -webkit-user-select: none; user-select: none; -webkit-tap-highlight-color: transparent; }
+.eg-ncpad button.on { border-color: var(--accent); }
+.eg-ncpad svg { width: 18px; height: 18px; }
+.eg-ncpad [data-k="f"] { left: 52px; top: 0; } .eg-ncpad [data-k="b"] { left: 52px; top: 104px; } .eg-ncpad [data-k="l"] { left: 0; top: 52px; } .eg-ncpad [data-k="r"] { left: 104px; top: 52px; }
+.eg-ncx { position: fixed; right: max(14px, env(safe-area-inset-right)); bottom: max(18px, env(safe-area-inset-bottom)); z-index: 7; display: none; min-height: 44px; padding: 0 16px; font-family: 'Orbitron', sans-serif; font-size: 11px; letter-spacing: 0.18em;
+    color: var(--ink); background: var(--rd-plate, rgba(var(--scrim), 0.85)); border: 1px solid var(--line); cursor: pointer; touch-action: manipulation; }
+html.eg-ready body.eg-fly .eg-ncx { display: block; }
+body.eg-fly .eg-dock { display: none !important; }

@@ -1,6 +1,7 @@
 /* =========================================
    iIDEA - Visual Core
    Theme: Not-Too-Dark (Cyber/Industrial)
+   Author: Antigravity
    ========================================= */
 
 /* Fonts loaded via <link> in HTML <head> — no @import needed */
@@ -9,7 +10,7 @@
    ScrollTrigger scrub calculations and Barba's scroll reset (see course.css,
    which already forces auto). JS-driven smooth scrolls still work per-call.
 
-   WARNING: never set overflow-x on html. body's
+   WARNING (see CLAUDE.md §4.1): never set overflow-x on html. body's
    overflow-x:hidden propagates to the viewport (that's what prevents
    horizontal wiggle); overflow on html stops that propagation, turns body
    into a scroll container, and silently breaks every position:sticky
@@ -188,6 +189,13 @@ body.loaded {
     transition: opacity 0.5s ease;
 }
 
+/* The opening mounted (initLoader): reveal at once, under its cover, so the root
+   canvas colour never shows through a fading body. See the ld-shell <style> in
+   each page head for the first paint shell this hands over from. */
+html.ld-mount body.loaded {
+    transition: none;
+}
+
 a {
     text-decoration: none;
     color: inherit;
@@ -207,180 +215,520 @@ img {
 /* ... existing styles ... */
 
 /* =========================================
-   Full-Screen Page Loader
-   Dark panel, white logo, geometric HUD,
-   fluid progress bar. Exits by sliding up.
+   Opening Animation: "Level Load" v2 (Aperture exit, clean)
+   A game loading screen for a game design college. Flat and crisp: no glows,
+   no offset shadows, no texture. At 100% one accent sheen crosses the logo;
+   then the flat .ld-cover hands over to .ld-gl, a WebGL canvas that opens the
+   cover out of the official logo's letters (createLogoAperture in main.js).
+   One structure, two skins. The skin comes from data-ld-theme (set by
+   initLoader from the saved theme), NOT from body.game-mode, because the
+   body class is only corrected after the header mounts.
+   Colour tokens below mirror tokens.css (accent / void / text) per theme.
+   Animated properties: transform, opacity, clip-path, stroke-dashoffset only.
    ========================================= */
 #site-loader {
+    /* dark / game mode skin (default) */
+    --ld-bg: #050510;
+    --ld-ink: #ffffff;
+    --ld-mute: rgba(255, 255, 255, 0.66);
+    --ld-a: #00ffcc;
+    --ld-b: #ff00ff;
+    --ld-line: rgba(0, 255, 204, 0.075);
+    --ld-edge: rgba(0, 255, 204, 0.05);
+    --ld-track: rgba(255, 255, 255, 0.11);
+    --ld-logo-url: url('../images/idea_logo_white.svg');
+    --ld-inset: clamp(22px, 4vw, 52px);
+    --ld-br: clamp(28px, 3.4vw, 48px);
+
     position: fixed;
     inset: 0;
-    background: #0c0c0c;
     z-index: 99999;
-    display: flex;
-    flex-direction: column;
-    align-items: center;
-    justify-content: center;
     overflow: hidden;
+    background: transparent;
+    color: var(--ld-ink);
+    font-family: var(--font-body, 'Rajdhani', sans-serif);
 }
 
-/* Full-screen background SVG � subtle cross-hair and diagonal lines */
-#loader-bg-svg {
+/* light / normal mode skin: daylight arcade (flat fills, hard pixel shadows, no glow) */
+#site-loader[data-ld-theme="light"] {
+    --ld-bg: #f3f6fb;
+    --ld-ink: #0f172a;
+    --ld-mute: #475569;
+    --ld-a: #4361ee;
+    --ld-b: #7209b7;
+    --ld-line: rgba(67, 97, 238, 0.1);
+    --ld-edge: rgba(67, 97, 238, 0.06);
+    --ld-track: #ffffff;
+    --ld-logo-url: url('../images/idea_logo_black_svg_1.svg');
+}
+
+/* ── Cover: the opaque loader background until ignition, when .ld-gl takes
+   over in the same frame (the canvas draws the cover itself from then on). ── */
+.ld-cover,
+.ld-gl {
     position: absolute;
     inset: 0;
+    z-index: 0;
+}
+
+.ld-cover {
+    background: var(--ld-bg);
+}
+
+.ld-gl {
+    display: block;
     width: 100%;
     height: 100%;
-    pointer-events: none;
+    visibility: hidden;
 }
 
-/* Rotated-square diamonds, centered via CSS transform.
-   GSAP owns the full transform (centering + rotation). CSS sets position only. */
-.l-diamond {
+/* ── Depth layers ── */
+.ld-glow {
     position: absolute;
-    top: 50%;
-    left: 50%;
+    inset: 0;
+    z-index: 1;
     pointer-events: none;
+    /* a soft edge vignette only: nothing sits behind the logo */
+    background: radial-gradient(ellipse at 50% 46%, transparent 52%, rgba(0, 0, 0, 0.42) 100%);
 }
 
-.l-diamond-sm {
-    width: min(34vmin, 290px);
-    height: min(34vmin, 290px);
-    border: 1px solid rgba(255, 255, 255, 0.07);
+#site-loader[data-ld-theme="light"] .ld-glow {
+    background: none;
 }
 
-.l-diamond-lg {
-    width: min(70vmin, 600px);
-    height: min(70vmin, 600px);
-    border: 1px solid rgba(255, 255, 255, 0.032);
-}
-
-/* HUD corner brackets */
-.l-corner {
+/* Perspective floor grid (same idea as the home PhantomGrid) */
+.ld-floor {
     position: absolute;
-    width: clamp(22px, 2.8vw, 40px);
-    height: clamp(22px, 2.8vw, 40px);
+    left: -25%;
+    right: -25%;
+    bottom: 0;
+    height: 56%;
+    z-index: 1;
+    overflow: hidden;
+    perspective: 420px;
+    perspective-origin: 50% 0;
     pointer-events: none;
+    -webkit-mask-image: linear-gradient(to top, #000 0%, rgba(0, 0, 0, 0) 72%);
+    mask-image: linear-gradient(to top, #000 0%, rgba(0, 0, 0, 0) 72%);
 }
 
-.l-corner-tl {
-    top: clamp(22px, 4vw, 52px);
-    left: clamp(22px, 4vw, 52px);
-    border-top: 1px solid rgba(255, 255, 255, 0.38);
-    border-left: 1px solid rgba(255, 255, 255, 0.38);
-}
-
-.l-corner-tr {
-    top: clamp(22px, 4vw, 52px);
-    right: clamp(22px, 4vw, 52px);
-    border-top: 1px solid rgba(255, 255, 255, 0.38);
-    border-right: 1px solid rgba(255, 255, 255, 0.38);
-}
-
-.l-corner-bl {
-    bottom: clamp(22px, 4vw, 52px);
-    left: clamp(22px, 4vw, 52px);
-    border-bottom: 1px solid rgba(255, 255, 255, 0.38);
-    border-left: 1px solid rgba(255, 255, 255, 0.38);
-}
-
-.l-corner-br {
-    bottom: clamp(22px, 4vw, 52px);
-    right: clamp(22px, 4vw, 52px);
-    border-bottom: 1px solid rgba(255, 255, 255, 0.38);
-    border-right: 1px solid rgba(255, 255, 255, 0.38);
-}
-
-/* Horizontal scan line � GSAP moves it top ? bottom once */
-#loader-scan {
+.ld-floor-grid {
     position: absolute;
     left: 0;
+    right: 0;
     top: 0;
-    width: 100%;
-    height: 1px;
-    background: linear-gradient(90deg,
-            transparent 0%,
-            rgba(67, 97, 238, 0.45) 25%,
-            rgba(67, 97, 238, 0.75) 50%,
-            rgba(67, 97, 238, 0.45) 75%,
-            transparent 100%);
+    height: 280%;
+    transform-origin: 50% 0;
+    transform: rotateX(64deg);
+    background-image:
+        linear-gradient(var(--ld-line) 1px, transparent 1px),
+        linear-gradient(90deg, var(--ld-line) 1px, transparent 1px);
+    background-size: 64px 64px;
+    animation: ld-floor 1.9s linear infinite;
+}
+
+@keyframes ld-floor {
+    to {
+        transform: rotateX(64deg) translateY(64px);
+    }
+}
+
+/* ── HUD corner brackets (stroke drawn by GSAP via stroke-dashoffset) ── */
+.ld-b {
+    position: absolute;
+    z-index: 3;
+    width: var(--ld-br);
+    height: var(--ld-br);
+    overflow: visible;
+    color: var(--ld-a);
     pointer-events: none;
 }
 
-/* Center stack: logo + progress */
-.loader-center {
-    position: relative;
+.ld-b path {
+    fill: none;
+    stroke: currentColor;
+    stroke-width: 1.5;
+    stroke-linecap: square;
+    stroke-dasharray: 1;
+    stroke-dashoffset: 1;
+}
+
+.ld-b-tl {
+    top: var(--ld-inset);
+    left: var(--ld-inset);
+}
+
+.ld-b-tr {
+    top: var(--ld-inset);
+    right: var(--ld-inset);
+}
+
+.ld-b-bl {
+    bottom: var(--ld-inset);
+    left: var(--ld-inset);
+}
+
+.ld-b-br {
+    bottom: var(--ld-inset);
+    right: var(--ld-inset);
+}
+
+/* ── HUD text ── */
+.ld-top {
+    position: absolute;
+    z-index: 3;
+    top: calc(var(--ld-inset) - 2px);
+    left: calc(var(--ld-inset) + var(--ld-br) + 14px);
+    right: calc(var(--ld-inset) + var(--ld-br) + 14px);
+    display: flex;
+    justify-content: space-between;
+    gap: 16px;
+    font-family: var(--font-head, 'Orbitron', sans-serif);
+    font-weight: 700;
+    font-size: clamp(10px, 0.95vw, 13px);
+    letter-spacing: 0.24em;
+    line-height: 1;
+    white-space: nowrap;
+    color: var(--ld-ink);
+    pointer-events: none;
+}
+
+.ld-top span {
+    display: inline-block;
+}
+
+.ld-top .ld-p1::before {
+    content: '';
+    display: inline-block;
+    width: 0.62em;
+    height: 0.62em;
+    margin-right: 0.8em;
+    background: var(--ld-a);
+    animation: ld-blink 1s steps(2, jump-none) infinite;
+}
+
+.ld-hint {
+    position: absolute;
+    z-index: 3;
+    left: 50%;
+    bottom: calc(var(--ld-inset) - 1px);
+    transform: translateX(-50%);
+    font-weight: 600;
+    font-size: 10px;
+    line-height: 1;
+    letter-spacing: 0.3em;
+    white-space: nowrap;
+    color: var(--ld-mute);
+    pointer-events: none;
+}
+
+/* ── Centre stage ── */
+.ld-stage {
+    position: absolute;
+    inset: 0;
     z-index: 2;
     display: flex;
     flex-direction: column;
     align-items: center;
-    gap: clamp(30px, 5vw, 58px);
+    justify-content: center;
+    gap: clamp(18px, 3.4vh, 32px);
+    padding: 0 24px;
+    pointer-events: none;
 }
 
-.loader-logo {
-    width: clamp(150px, 19vw, 250px);
-    height: auto;
-    display: block;
-}
-
-/* Progress group � width matches logo roughly */
-.loader-progress-group {
-    display: flex;
-    flex-direction: column;
-    align-items: flex-end;
-    gap: 10px;
-    width: clamp(160px, 22vw, 300px);
-}
-
-/* 1px track + animated fill */
-.loader-bar-track {
-    width: 100%;
-    height: 1px;
-    background: rgba(255, 255, 255, 0.09);
+.ld-logo-wrap {
     position: relative;
+    width: clamp(210px, 28vw, 390px);
+    aspect-ratio: 2.41;
 }
 
-.loader-bar-fill {
+.ld-logo-wrap>* {
+    position: absolute;
+    inset: 0;
+    width: 100%;
+    height: 100%;
+}
+
+.ld-logo {
+    display: block;
+    object-fit: contain;
+}
+
+/* colour ghosts: the official logo used as a mask, so no lettering is ever redrawn */
+.ld-ghost {
+    background: var(--ld-a);
+    -webkit-mask: var(--ld-logo-url) center / contain no-repeat;
+    mask: var(--ld-logo-url) center / contain no-repeat;
+    mix-blend-mode: screen;
+}
+
+.ld-ghost-b {
+    background: var(--ld-b);
+}
+
+#site-loader[data-ld-theme="light"] .ld-ghost {
+    mix-blend-mode: normal;
+}
+
+/* CRT power off (lite and failure exit): the 2px seam the loader collapses onto */
+.ld-crt {
     position: absolute;
     left: 0;
-    top: 0;
-    height: 100%;
-    width: 0%;
-    background: rgba(255, 255, 255, 0.88);
-}
-
-/* Small dot that rides the leading edge of the fill */
-.loader-bar-dot {
-    position: absolute;
-    right: -1.5px;
+    right: 0;
     top: 50%;
-    transform: translateY(-50%);
-    width: 3px;
-    height: 3px;
-    border-radius: 50%;
-    background: #fff;
+    z-index: 6;
+    height: 2px;
+    margin-top: -1px;
+    background: var(--ld-a);
+    pointer-events: none;
 }
 
-/* Percentage counter */
-.loader-pct {
-    font-family: var(--font-head);
-    font-size: clamp(0.5rem, 0.8vw, 0.68rem);
-    color: rgba(255, 255, 255, 0.28);
-    letter-spacing: 0.1em;
-    font-variant-numeric: tabular-nums;
+/* ignition sheen: an accent band crossing the logo, masked to the official file */
+.ld-sheen {
+    overflow: hidden;
+    -webkit-mask: var(--ld-logo-url) center / contain no-repeat;
+    mask: var(--ld-logo-url) center / contain no-repeat;
 }
 
-/* Status label � absolute at bottom */
-.loader-label {
+.ld-sheen i {
     position: absolute;
-    bottom: clamp(18px, 3vw, 42px);
-    left: 50%;
-    transform: translateX(-50%);
-    font-family: var(--font-body);
-    font-size: clamp(0.46rem, 0.68vw, 0.60rem);
-    color: rgba(255, 255, 255, 0.14);
-    letter-spacing: 0.34em;
+    top: -20%;
+    bottom: -20%;
+    left: 0;
+    width: 38%;
+    background: linear-gradient(90deg, transparent, var(--ld-a) 50%, transparent);
+}
+
+/* scan edge that rides the stepped logo reveal (a thin line, not a boxed glow) */
+.ld-edge::after {
+    content: '';
+    position: absolute;
+    top: -8%;
+    bottom: -8%;
+    right: 0;
+    width: 2px;
+    background: var(--ld-a);
+}
+
+.ld-tag {
+    margin: 0;
+    font-weight: 600;
+    font-size: clamp(11px, 1.05vw, 13px);
+    letter-spacing: 0.3em;
+    text-align: center;
+    text-transform: uppercase;
+    color: var(--ld-mute);
+}
+
+/* ── XP bar ── */
+.ld-xp {
+    width: min(520px, 80vw);
+}
+
+.ld-xp-meta {
+    display: flex;
+    justify-content: space-between;
+    align-items: baseline;
+    gap: 12px;
+}
+
+.ld-status {
+    font-weight: 700;
+    font-size: clamp(11px, 1.05vw, 13px);
+    letter-spacing: 0.26em;
     text-transform: uppercase;
     white-space: nowrap;
-    pointer-events: none;
+    color: var(--ld-ink);
+}
+
+.ld-pct {
+    font-family: var(--font-head, 'Orbitron', sans-serif);
+    font-weight: 700;
+    font-size: clamp(17px, 1.9vw, 26px);
+    font-variant-numeric: tabular-nums;
+    color: var(--ld-a);
+}
+
+.ld-segs {
+    display: flex;
+    gap: 3px;
+    height: 14px;
+    margin-top: 10px;
+}
+
+.ld-segs i {
+    position: relative;
+    flex: 1;
+    overflow: hidden;
+    background: var(--ld-track);
+    transform: skewX(-20deg);
+}
+
+#site-loader[data-ld-theme="light"] .ld-segs i {
+    box-shadow: inset 0 0 0 1px rgba(15, 23, 42, 0.28);
+}
+
+.ld-segs i::after {
+    content: '';
+    position: absolute;
+    inset: 0;
+    background: var(--ld-a);
+    transform: scaleX(0);
+    transform-origin: left;
+    transition: transform 0.14s ease-out;
+}
+
+.ld-segs i.on::after {
+    transform: scaleX(1);
+}
+
+.ld-segs i.lead::after {
+    background: var(--ld-b);
+}
+
+.ld-ready .ld-segs i::after {
+    background: var(--ld-a);
+    animation: ld-flash 0.42s steps(2, jump-none) 2;
+}
+
+@keyframes ld-flash {
+    50% {
+        opacity: 0.35;
+    }
+}
+
+/* ── Programme chips: the four programmes unlock as the bar fills. Same skew as the
+   segments; the text stays upright (only the frame and fill are skewed). The fill
+   grows like a segment (transform scaleX), no flash, no glow. ── */
+.ld-chips {
+    display: grid;
+    grid-template-columns: repeat(4, 1fr);
+    gap: 8px;
+    margin-top: 12px;
+}
+
+.ld-chip {
+    position: relative;
+    z-index: 0;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    height: 22px;
+    font-family: var(--font-head, 'Orbitron', sans-serif);
+    font-weight: 700;
+    font-size: 10px;
+    letter-spacing: 0.14em;
+    line-height: 1;
+    white-space: nowrap;
+    color: var(--ld-mute);
+}
+
+.ld-chip::before,
+.ld-chip::after {
+    content: '';
+    position: absolute;
+    inset: 0;
+    z-index: -1;
+    transform: skewX(-20deg);
+}
+
+.ld-chip::before {
+    border: 1px solid var(--ld-track);
+}
+
+#site-loader[data-ld-theme="light"] .ld-chip::before {
+    border-color: rgba(15, 23, 42, 0.28);
+}
+
+.ld-chip::after {
+    background: var(--ld-a);
+    transform: skewX(-20deg) scaleX(0);
+    transform-origin: left;
+    transition: transform 0.18s ease-out;
+}
+
+.ld-chip.on {
+    color: var(--ld-bg);
+}
+
+.ld-chip.on::after {
+    transform: skewX(-20deg) scaleX(1);
+}
+
+.ld-press {
+    margin-top: 2px;
+    font-family: var(--font-head, 'Orbitron', sans-serif);
+    font-weight: 700;
+    font-size: clamp(11px, 1.15vw, 15px);
+    letter-spacing: 0.34em;
+    text-align: center;
+    color: var(--ld-a);
+}
+
+.ld-ready .ld-press {
+    animation: ld-blink 0.7s steps(2, jump-none) infinite;
+}
+
+@keyframes ld-blink {
+    50% {
+        opacity: 0;
+    }
+}
+
+/* ── Phones ── */
+@media (max-width: 768px) {
+    #site-loader {
+        --ld-inset: 20px;
+        --ld-br: 26px;
+    }
+
+    .ld-top {
+        font-size: 10px;
+        letter-spacing: 0.16em;
+        left: calc(var(--ld-inset) + var(--ld-br) + 10px);
+        right: calc(var(--ld-inset) + var(--ld-br) + 10px);
+    }
+
+    .ld-logo-wrap {
+        width: 64vw;
+    }
+
+    .ld-tag {
+        letter-spacing: 0.2em;
+        font-size: 11px;
+    }
+
+    .ld-status {
+        letter-spacing: 0.18em;
+    }
+
+    .ld-hint {
+        letter-spacing: 0.22em;
+    }
+
+    .ld-floor {
+        height: 48%;
+    }
+}
+
+/* ── Weak devices (window.__PERF.lite): no ghosts, scanlines, glow or filters ── */
+#site-loader.ld-lite .ld-ghost,
+#site-loader.ld-lite .ld-gl,
+#site-loader.ld-lite .ld-sheen {
+    display: none;
+}
+
+#site-loader.ld-lite .ld-floor-grid {
+    animation: none;
+}
+
+@media (prefers-reduced-motion: reduce) {
+
+    #site-loader *,
+    #site-loader *::before,
+    #site-loader *::after {
+        animation: none !important;
+    }
 }
 
 /* Responsive */
@@ -6028,7 +6376,7 @@ body.game-mode .wid-scanlines {
     opacity: 1;
     mix-blend-mode: normal;
     object-position: center center;
-    /* Portraits are B&W by default (design-system rule),
+    /* Portraits are B&W by default (client/design-system rule, CLAUDE.md §8),
        colour returns on card hover/focus */
     filter: grayscale(1);
     transition: opacity 0.35s ease, filter 0.45s ease, transform 0.5s cubic-bezier(0.25, 0.8, 0.25, 1);
@@ -10146,6 +10494,27 @@ body.game-mode .adm-batch-card:hover {
     }
 }
 
+/* No deadline published: the countdown block is commented out of admissions.html
+   (CLAUDE.md section 4.29). The large bottom paddings above only reserved room for it,
+   so they drop with it. Keyed off the block itself, so they return when it does.
+   At 768px and below the hero is display:block with its own padding, so this has no effect. */
+.adm-hero-section:not(:has(.adm-countdown)) {
+    padding-bottom: 100px;
+}
+
+@media (max-width: 900px) {
+    .adm-hero-section:not(:has(.adm-countdown)) {
+        justify-content: center;
+        padding-top: 140px;
+        padding-bottom: 90px;
+    }
+
+    /* flex:1 would stretch it to the full column height and cancel the centring */
+    .adm-hero-section:not(:has(.adm-countdown)) .adm-hero-content {
+        flex: none;
+    }
+}
+
 /* ── ORIGINAL ADMISSIONS PAGE CLASSES (legacy, kept for compat) ── */
 
 .admissions-process-section {
@@ -11862,11 +12231,6 @@ body.game-mode .adm-batch-card:hover {
 
 /* ── 12. MOBILE REFINEMENTS ──────────────────────────────────────────────── */
 @media (max-width: 768px) {
-
-    /* Prevent massive loader on mobile */
-    #site-loader .loader-center {
-        padding: 0 24px;
-    }
 
     /* Better section padding on mobile */
     .contact-hero-section,
@@ -15741,7 +16105,7 @@ body.game-mode .cf-ty-check {
 }
 
 
-/* ═══ Mobile performance: cap glass blur on touch devices ═══
+/* ═══ Mobile performance: cap glass blur on touch devices (CLAUDE.md §6.3) ═══
    backdrop-filter at 12-24px on scrolling glass panels causes GPU pressure and
    frame drops on phones/tablets. 4px keeps the glass look at a fraction of the
    cost. !important is deliberate: this is a device-tier cap that must beat the
@@ -15823,7 +16187,7 @@ html.perf-lite .menu-overlay::before { display: none !important; }
    Deliberately `clip`, NOT `hidden`: `clip` establishes NO scroll container and
    leaves `overflow-y: visible`, so it does not break `position: sticky` (verified:
    contact's sticky .globe-zone behaves byte-identically at every scroll position
-   with clip applied). The overflow restriction is html/body-specific; this is a
+   with clip applied). CLAUDE.md §4.1's landmine is html/body-specific; this is a
    scoped container. Home is deliberately EXCLUDED — its sticky hero pin (.hg-sticky)
    is the most sticky-critical surface on the site and its overflow is already 0.
    Media was added 2026-09-07: the timeline cards' reveal tweens translate them past
@@ -15939,8 +16303,10 @@ main[data-barba-namespace="media"] {
 
 /* Load intro lives on the middle wrapper. Two timings on purpose:
    – the bare rule fires at 3.2s with no JS at all (sibling of bodyRevealFailsafe)
-   – body.loaded re-times it to 0.95s after the loader lifts, which is when the
-     canvas headline's own intro lands (SceneText introP: (2×0.14 + 0.55) × 1.1s). */
+   – body.loaded re-times it to 0.95s, but HOLDS it (paused in its delay) until
+     body.loader-out, the opening animation's hand off signal, so the clock starts as
+     the dissolve opens. 0.95s is when the canvas headline's own intro lands
+     (SceneText introP: (2×0.14 + 0.55) × 1.1s). */
 .hg-phase0-intro {
     opacity: 0;
     transform: translateY(14px);
@@ -15948,6 +16314,9 @@ main[data-barba-namespace="media"] {
 }
 body.loaded .hg-phase0-intro {
     animation-delay: 0.95s;
+}
+body.loaded:not(.loader-out) .hg-phase0-intro {
+    animation-play-state: paused;
 }
 @keyframes hgPhase0In {
     from { opacity: 0; transform: translateY(14px); }
