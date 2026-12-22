@@ -6,7 +6,7 @@
 (function () {
 'use strict';
 const UP = '';                          // the preview sits one folder down; the build turns this into '' for the server
-const SITE_V = '20261105home3d';          // the other pages' asset version, so popup.js and nav-canvas.js share their cache; the build writes its own
+const SITE_V = '20261221seminar2';          // the other pages' asset version, so popup.js and nav-canvas.js share their cache; the build writes its own
 const V = '20261107chrome';                      // this file's own sheets; the build writes the home's version
 const GSAP = 'https://cdnjs.cloudflare.com/ajax/libs/gsap/3.12.5/gsap.min.js';   // the same file the other pages load
 const D = document, B = D.body, H = D.documentElement;

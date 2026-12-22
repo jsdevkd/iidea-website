@@ -1,0 +1,632 @@
+/* ═══════════════════════════════════════════════════════════════
+   SEMINAR LANDING PAGE (seminar.html)
+   Builds on course.css (course-tag, course-title, HUD stats, glass
+   panels, cyber tags) and style.css (.btn, .contact-form, .form-group).
+   No Three.js canvas here: social traffic lands cold on mobile, so the
+   backdrop is pure CSS and the page is interactive on first paint.
+   ═══════════════════════════════════════════════════════════════ */
+
+.page-seminar {
+    --sm-bg: #f8fafc;
+    --sm-bg-alt: #eef2ff;
+    --sm-grid-line: rgba(67, 97, 238, 0.08);
+    --sm-glow-a: rgba(67, 97, 238, 0.18);
+    --sm-glow-b: rgba(114, 9, 183, 0.10);
+}
+
+body.game-mode.page-seminar {
+    --sm-bg: #00020a;
+    --sm-bg-alt: #050512;
+    --sm-grid-line: rgba(0, 255, 204, 0.06);
+    --sm-glow-a: rgba(0, 255, 204, 0.14);
+    --sm-glow-b: rgba(255, 0, 255, 0.08);
+}
+
+html:has(.page-seminar) {
+    scroll-behavior: smooth;
+    scroll-padding-top: 90px;
+}
+
+.page-seminar,
+.page-seminar main.sm-page {
+    background: var(--sm-bg);
+}
+
+/* ── Sections ─────────────────────────────────────────────────── */
+.sm-section {
+    position: relative;
+    padding: clamp(72px, 10vw, 130px) var(--spacing-container, 5vw);
+}
+
+.sm-section + .sm-section::before {
+    content: '';
+    position: absolute;
+    top: 0;
+    left: 50%;
+    width: min(1200px, 90%);
+    height: 1px;
+    transform: translateX(-50%);
+    background: linear-gradient(90deg, transparent, var(--course-glass-border), transparent);
+}
+
+/* ── Hero ─────────────────────────────────────────────────────── */
+.sm-hero {
+    position: relative;
+    min-height: 100vh;
+    min-height: 100svh;
+    display: flex;
+    align-items: center;
+    padding: 130px var(--spacing-container, 5vw) 80px;
+    overflow: hidden;
+    background:
+        radial-gradient(60% 55% at 78% 30%, var(--sm-glow-a), transparent 70%),
+        radial-gradient(45% 50% at 12% 85%, var(--sm-glow-b), transparent 70%),
+        var(--sm-bg);
+}
+
+/* Perspective HUD floor — the same grid motif as the loader and nav art */
+.sm-hero-grid {
+    position: absolute;
+    left: -50%;
+    right: -50%;
+    bottom: -10%;
+    height: 60%;
+    background-image:
+        linear-gradient(var(--sm-grid-line) 1px, transparent 1px),
+        linear-gradient(90deg, var(--sm-grid-line) 1px, transparent 1px);
+    background-size: 64px 64px;
+    transform: perspective(600px) rotateX(62deg);
+    transform-origin: center top;
+    mask-image: linear-gradient(180deg, transparent, #000 35%, #000 70%, transparent);
+    -webkit-mask-image: linear-gradient(180deg, transparent, #000 35%, #000 70%, transparent);
+    pointer-events: none;
+    animation: sm-grid-scroll 14s linear infinite;
+}
+
+@keyframes sm-grid-scroll {
+    to { background-position: 0 64px, 0 0; }
+}
+
+html.perf-lite .sm-hero-grid { animation: none; }
+
+.sm-hero-inner {
+    position: relative;
+    z-index: 2;
+    width: 100%;
+    max-width: 1200px;
+    margin: 0 auto;
+}
+
+.sm-hero .course-sub { margin-bottom: 2.5rem; }
+
+.sm-accent {
+    color: var(--course-accent);
+}
+
+body.game-mode .sm-accent {
+    text-shadow: 0 0 30px rgba(0, 255, 204, 0.45);
+}
+
+.sm-hud { margin-bottom: 2.5rem; }
+
+.sm-hero-actions { flex-wrap: wrap; }
+
+.sm-seats {
+    display: inline-flex;
+    align-items: center;
+    gap: 10px;
+    margin-top: 1.75rem;
+    font-family: var(--font-head);
+    font-size: 0.7rem;
+    letter-spacing: 0.18em;
+    text-transform: uppercase;
+    color: var(--course-text-sub);
+}
+
+.sm-seats-dot {
+    width: 8px;
+    height: 8px;
+    border-radius: 50%;
+    background: var(--success, #22c55e);
+    box-shadow: 0 0 0 0 rgba(34, 197, 94, 0.6);
+    animation: sm-pulse 1.8s ease-out infinite;
+}
+
+.sm-seats.is-low .sm-seats-dot { background: var(--color-amber-500, #f59e0b); }
+
+@keyframes sm-pulse {
+    0%   { box-shadow: 0 0 0 0 rgba(34, 197, 94, 0.55); }
+    100% { box-shadow: 0 0 0 10px rgba(34, 197, 94, 0); }
+}
+
+/* ── Lessons ──────────────────────────────────────────────────── */
+.sm-lessons {
+    list-style: none;
+    margin: 0;
+    padding: 0;
+    display: flex;
+    flex-direction: column;
+    gap: 14px;
+}
+
+.sm-lesson {
+    display: grid;
+    grid-template-columns: auto 1fr auto;
+    align-items: center;
+    gap: 24px;
+    padding: 1.6rem 2rem;
+}
+
+.sm-lesson:hover {
+    border-color: var(--course-accent);
+    transform: translateX(4px);
+}
+
+.sm-lesson-num {
+    font-family: var(--font-head);
+    font-size: 1.6rem;
+    font-weight: 900;
+    color: var(--course-accent);
+    min-width: 3.2ch;
+}
+
+body.game-mode .sm-lesson-num { text-shadow: 0 0 18px rgba(0, 255, 204, 0.35); }
+
+.sm-lesson-title {
+    font-family: var(--font-head);
+    font-size: clamp(1rem, 1.6vw, 1.2rem);
+    color: var(--course-text-main);
+    margin: 0 0 6px;
+}
+
+.sm-lesson-sum {
+    margin: 0;
+    color: var(--course-text-sub);
+    font-size: 1.02rem;
+    line-height: 1.55;
+}
+
+.sm-lesson-date {
+    font-family: var(--font-head);
+    font-size: 0.68rem;
+    letter-spacing: 0.12em;
+    text-transform: uppercase;
+    white-space: nowrap;
+    color: var(--course-accent);
+    border: 1px solid var(--course-glass-border);
+    border-radius: 4px;
+    padding: 8px 12px;
+}
+
+.sm-note {
+    margin-top: 1.5rem;
+    color: var(--course-text-sub);
+    font-size: 0.95rem;
+}
+
+/* ── What you get / who it's for ──────────────────────────────── */
+.sm-split { margin-bottom: 2rem; }
+
+.sm-checklist {
+    list-style: none;
+    margin: 0;
+    padding: 0;
+    display: flex;
+    flex-direction: column;
+    gap: 14px;
+}
+
+.sm-checklist li {
+    display: flex;
+    gap: 12px;
+    color: var(--course-text-main);
+    font-size: 1.05rem;
+    line-height: 1.45;
+}
+
+.sm-panel-foot {
+    margin: 1.5rem 0 0;
+    color: var(--course-text-sub);
+}
+
+.sm-faculty { max-width: none; }
+.sm-faculty .faculty-info p { max-width: 720px; }
+
+/* ── Register ─────────────────────────────────────────────────── */
+.sm-register {
+    background: radial-gradient(50% 60% at 85% 50%, var(--sm-glow-a), transparent 70%);
+}
+
+.sm-summary { padding-top: 1rem; }
+
+.sm-register-grid {
+    display: grid;
+    grid-template-columns: 1.1fr 1fr;
+    gap: clamp(2rem, 5vw, 5rem);
+    align-items: start;
+}
+
+.sm-register-heading { margin-bottom: 2rem; }
+
+.sm-price-row {
+    display: flex;
+    align-items: baseline;
+    flex-wrap: wrap;
+    gap: 14px;
+    margin-bottom: 2rem;
+}
+
+.sm-price {
+    font-family: var(--font-head);
+    font-size: clamp(2.6rem, 5vw, 3.6rem);
+    font-weight: 900;
+    color: var(--course-accent);
+    line-height: 1;
+}
+
+body.game-mode .sm-price { text-shadow: 0 0 30px rgba(0, 255, 204, 0.35); }
+
+.sm-price-note {
+    font-family: var(--font-head);
+    font-size: 0.66rem;
+    letter-spacing: 0.16em;
+    text-transform: uppercase;
+    color: var(--course-text-sub);
+}
+
+.sm-steps {
+    list-style: none;
+    margin: 0 0 2rem;
+    padding: 0;
+    display: flex;
+    flex-direction: column;
+    gap: 12px;
+}
+
+.sm-steps li {
+    display: flex;
+    align-items: center;
+    gap: 14px;
+    color: var(--course-text-main);
+    font-size: 1.05rem;
+}
+
+.sm-step-num {
+    flex-shrink: 0;
+    width: 36px;
+    height: 36px;
+    display: grid;
+    place-items: center;
+    font-family: var(--font-head);
+    font-size: 0.7rem;
+    color: var(--course-accent);
+    border: 1px solid var(--course-glass-border);
+    border-radius: 4px;
+    background: var(--course-glass-bg);
+}
+
+.sm-trust {
+    display: block;
+    line-height: 1.6;
+    margin: 0;
+    font-size: 0.92rem;
+    color: var(--course-text-sub);
+}
+
+.sm-trust svg { color: var(--course-accent); vertical-align: -3px; margin-right: 6px; }
+
+.sm-trust a,
+.sm-consent a,
+.sm-faq-item a,
+.sm-small a {
+    color: var(--accent-primary);
+    text-decoration: underline;
+    text-underline-offset: 2px;
+}
+
+/* Form card — reuses .contact-form-card / .contact-form from style.css */
+.sm-form-card {
+    max-width: 460px;
+    justify-self: end;
+    width: 100%;
+}
+
+.sm-form { gap: 20px; }
+
+.sm-consent {
+    display: flex;
+    align-items: flex-start;
+    gap: 10px;
+    font-family: var(--font-body);
+    font-size: 0.9rem;
+    line-height: 1.45;
+    color: var(--text-muted);
+    cursor: pointer;
+}
+
+.sm-consent input {
+    flex-shrink: 0;
+    width: 18px;
+    height: 18px;
+    margin-top: 2px;
+    accent-color: var(--accent-primary);
+    cursor: pointer;
+}
+
+.sm-consent + .field-error.is-visible,
+.form-group .field-error.is-visible { display: block; }
+
+.hp-field {
+    position: absolute;
+    left: -9999px;
+    top: -9999px;
+    width: 1px;
+    height: 1px;
+    overflow: hidden;
+}
+
+.sm-submit,
+.sm-full {
+    width: 100%;
+    justify-content: center;
+}
+
+.sm-submit { padding: 17px 24px; }
+
+.sm-submit[aria-busy="true"] {
+    pointer-events: none;
+    opacity: 0.75;
+}
+
+.sm-submit[aria-busy="true"] svg { display: none; }
+
+.sm-submit[aria-busy="true"]::after {
+    content: '';
+    width: 16px;
+    height: 16px;
+    border: 2px solid currentColor;
+    border-right-color: transparent;
+    border-radius: 50%;
+    animation: sm-spin 0.7s linear infinite;
+}
+
+.sm-state--center {
+    text-align: center;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    gap: 6px;
+}
+
+.sm-state--center .form-card-sub { margin-bottom: 20px; }
+.sm-state:focus { outline: none; }
+
+.sm-success-copy strong { color: var(--menu-text); overflow-wrap: anywhere; }
+
+.sm-small {
+    margin: 14px 0 0;
+    font-size: 0.82rem;
+    color: var(--text-muted);
+    line-height: 1.6;
+}
+
+.sm-spinner {
+    width: 44px;
+    height: 44px;
+    margin-bottom: 14px;
+    border: 3px solid var(--accent-primary-dim);
+    border-top-color: var(--accent-primary);
+    border-radius: 50%;
+    animation: sm-spin 0.8s linear infinite;
+}
+
+@keyframes sm-spin { to { transform: rotate(360deg); } }
+
+/* ── FAQ ──────────────────────────────────────────────────────── */
+.sm-faq-inner { max-width: 860px; }
+
+.sm-faq-item {
+    border-bottom: 1px solid var(--course-glass-border);
+}
+
+.sm-faq-item summary {
+    list-style: none;
+    cursor: pointer;
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    gap: 16px;
+    padding: 1.3rem 0;
+    font-family: var(--font-head);
+    font-size: clamp(0.9rem, 1.4vw, 1.05rem);
+    color: var(--course-text-main);
+}
+
+.sm-faq-item summary::-webkit-details-marker { display: none; }
+
+.sm-faq-item summary::after {
+    content: '+';
+    font-size: 1.4rem;
+    color: var(--course-accent);
+    transition: transform var(--token-duration-base, 250ms) var(--token-ease-snappy, ease);
+}
+
+.sm-faq-item[open] summary::after { transform: rotate(45deg); }
+
+.sm-faq-item summary:focus-visible {
+    outline: 2px solid var(--accent-primary);
+    outline-offset: 4px;
+}
+
+.sm-faq-item p {
+    margin: 0 0 1.4rem;
+    color: var(--course-text-sub);
+    font-size: 1.05rem;
+    line-height: 1.65;
+    max-width: 720px;
+}
+
+/* ── Mobile sticky CTA ────────────────────────────────────────── */
+.sm-sticky {
+    display: none;
+}
+
+@media (max-width: 768px) {
+    .sm-sticky {
+        position: fixed;
+        left: 12px;
+        right: 12px;
+        bottom: calc(12px + env(safe-area-inset-bottom, 0px));
+        z-index: var(--token-z-sticky, 200);
+        display: flex;
+        align-items: center;
+        justify-content: space-between;
+        gap: 12px;
+        padding: 10px 10px 10px 18px;
+        border-radius: 12px;
+        background: var(--token-bg-overlay, rgba(5, 5, 16, 0.9));
+        border: 1px solid var(--course-glass-border);
+        box-shadow: var(--token-shadow-lg);
+        backdrop-filter: blur(12px);
+        -webkit-backdrop-filter: blur(12px);
+        transform: translateY(0);
+        transition: transform var(--token-duration-slow, 400ms) var(--token-ease-snappy, ease),
+                    opacity var(--token-duration-slow, 400ms) ease;
+    }
+
+    .sm-sticky.is-hidden {
+        transform: translateY(140%);
+        opacity: 0;
+        pointer-events: none;
+    }
+
+    .sm-sticky-price { display: flex; flex-direction: column; gap: 2px; }
+
+    .sm-sticky-lbl {
+        font-family: var(--font-head);
+        font-size: 0.55rem;
+        letter-spacing: 0.2em;
+        color: var(--course-text-sub);
+    }
+
+    .sm-sticky-val {
+        font-family: var(--font-head);
+        font-size: 1.15rem;
+        font-weight: 900;
+        color: var(--course-accent);
+    }
+
+    .sm-sticky .btn { padding: 13px 18px; font-size: 0.78rem; }
+
+    /* The sticky CTA owns the bottom edge on mobile: lift back-to-top above it */
+    body.page-seminar #scroll-top-btn {
+        bottom: calc(88px + env(safe-area-inset-bottom, 0px)) !important;
+    }
+
+    /* Room so the sticky bar never covers the footer's last line */
+    .page-seminar .site-footer { padding-bottom: 84px; }
+}
+
+/* ── Responsive ───────────────────────────────────────────────── */
+@media (max-width: 900px) {
+    .sm-register-grid { grid-template-columns: 1fr; }
+    .sm-form-card { justify-self: stretch; max-width: none; }
+}
+
+@media (max-width: 768px) {
+    .sm-hero { padding: 110px 16px 60px; align-items: flex-start; }
+    .sm-section { padding: 64px 16px; }
+
+    /* 2×2 HUD instead of course.css's tall single column */
+    .page-seminar .sm-hud {
+        display: grid !important;
+        grid-template-columns: 1fr 1fr;
+        gap: 14px 12px !important;
+        text-align: left !important;
+    }
+    .page-seminar .sm-hud .hud-stat-item { align-items: flex-start !important; }
+    .page-seminar .sm-hud .hud-stat-div { display: none; }
+
+    .sm-lesson {
+        grid-template-columns: auto 1fr;
+        gap: 6px 16px;
+        padding: 1.25rem !important;
+    }
+    .sm-lesson-num { font-size: 1.25rem; grid-row: span 2; align-self: start; }
+    .sm-lesson-date { justify-self: start; grid-column: 2; padding: 6px 10px; }
+    .sm-lesson:hover { transform: none; }
+}
+
+@media (prefers-reduced-motion: reduce) {
+    .sm-hero-grid,
+    .sm-seats-dot { animation: none; }
+}
+
+/* `hidden` must win over the flex layout of centred states */
+.sm-state[hidden],
+.sm-seats[hidden] { display: none !important; }
+
+/* Context line at the top of the form card — visitors land straight on the
+   booking flow, so the card itself says what they're buying. */
+.sm-form-card p.sm-card-context {
+    line-height: 1.5;
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 6px 14px;
+    margin: 0 0 10px;
+    font-family: var(--font-head);
+    font-size: 0.62rem !important;
+    letter-spacing: 0.14em;
+    text-transform: uppercase;
+    color: var(--course-accent);
+}
+
+.sm-card-context span + span::before {
+    content: '·';
+    margin-right: 14px;
+    color: var(--course-text-sub);
+}
+
+.sm-card-context a {
+    color: var(--course-text-sub);
+    text-decoration: none;
+    /* style.css gives every mobile link a 48px min-height; this one sits
+       inline in a small text row, so it would drop out of line. */
+    min-height: 0;
+}
+
+.sm-card-context a:hover { color: var(--course-accent); }
+
+/* ── Seminar title + subtitle ─────────────────────────────────── */
+/* The title is a full phrase, not a two-word course name, so it is set a step
+   smaller than course.css's .course-title to stay at two lines on desktop. */
+.course-title.sm-title {
+    font-size: clamp(2.4rem, 5vw, 4.4rem);
+    margin-bottom: 1rem;
+}
+
+.sm-subtitle {
+    font-family: var(--font-head);
+    font-size: clamp(0.95rem, 1.6vw, 1.25rem);
+    font-weight: 500;
+    line-height: 1.4;
+    letter-spacing: 0.02em;
+    color: var(--course-accent);
+    max-width: 720px;
+    margin: 0 0 1.5rem;
+}
+
+body.game-mode .sm-subtitle { text-shadow: 0 0 18px rgba(0, 255, 204, 0.25); }
+
+.sm-hero .course-sub { max-width: 680px; }
+
+.sm-subtitle--sm {
+    font-size: clamp(0.85rem, 1.2vw, 1rem);
+    margin-top: -1.25rem;
+    margin-bottom: 2rem;
+}
+
+@media (max-width: 768px) {
+    .course-title.sm-title { font-size: clamp(1.9rem, 8.5vw, 2.6rem) !important; }
+}

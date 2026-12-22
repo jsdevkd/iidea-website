@@ -9,6 +9,7 @@
  *   instructors → Mortarboard / Graduation Cap (board + crown + tassel)
  *   admissions  → Archway / Gateway (pillars + semicircular arch + steps)
  *   contact     → Envelope (body + V-flap + address lines + stamp)
+ *   seminar     → Live Stream (screen + play button + LIVE dot + broadcast waves)
  *
  * Fixes vs previous version:
  *   • Scale reduced from 0.65 → 0.58 of min(w,h) to prevent cropping
@@ -37,7 +38,8 @@ class NavCanvas {
             programs: { colors: ['#0891B2', '#164E63'] }, // Academic Teal
             instructors: { colors: ['#D97706', '#92400E'] }, // Gold / Amber
             admissions: { colors: ['#059669', '#065F46'] }, // Institutional Green
-            contact: { colors: ['#DC2626', '#7F1D1D'] }  // Red / Crimson
+            contact: { colors: ['#DC2626', '#7F1D1D'] }, // Red / Crimson
+            seminar: { colors: ['#DB2777', '#831843'] }  // Broadcast Magenta
         };
 
         this.gameModeThemes = {
@@ -191,6 +193,7 @@ class NavCanvas {
             const t = i / this.particleCount;
 
             p.spring = Math.random() * 0.02 + 0.04;
+            p.wave = 0; // > 0 only for the seminar broadcast arcs (pulsed in render)
 
             if (isMobile) {
                 // Mobile: ambient drifting field
@@ -459,6 +462,81 @@ class NavCanvas {
                     // ── CONTACT — Envelope ────────────────────────────────────
                     // Classic letter: rectangle body, front V-flap, back X-diagonals,
                     // address lines, stamp corner.
+                    // ── SEMINAR — Live Stream ─────────────────────────────────
+                    // A screen with a play button and a LIVE dot, broadcast waves
+                    // radiating from both sides, on a small stand. The waves pulse
+                    // outward in render() (p.wave), like a signal going out.
+                    case 'seminar': {
+                        const sHW = scale * 0.50;          // screen half-width
+                        const sHH = scale * 0.31;          // screen half-height
+                        const sCY = -scale * 0.08;         // screen centre Y
+
+                        if (t < 0.24) {
+                            // Screen bezel — dense rectangle outline
+                            const side = Math.floor(Math.random() * 4);
+                            const along = Math.random() - 0.5;
+                            const jit = (Math.random() - 0.5) * 6;
+                            if (side === 0) { bx = along * sHW * 2; by = sCY - sHH + jit; }
+                            else if (side === 1) { bx = along * sHW * 2; by = sCY + sHH + jit; }
+                            else if (side === 2) { bx = -sHW + jit; by = sCY + along * sHH * 2; }
+                            else { bx = sHW + jit; by = sCY + along * sHH * 2; }
+                            bz = (Math.random() - 0.5) * 8;
+
+                        } else if (t < 0.34) {
+                            // Screen glass — sparse fill
+                            bx = (Math.random() - 0.5) * sHW * 1.9;
+                            by = sCY + (Math.random() - 0.5) * sHH * 1.9;
+                            bz = (Math.random() - 0.5) * 6;
+
+                        } else if (t < 0.52) {
+                            // Play button — filled triangle pointing right
+                            const tH = sHH * 0.42;         // triangle half-height at its base
+                            const x0 = -tH * 0.62, x1 = tH * 0.95;
+                            const f = 1 - Math.sqrt(Math.random()); // 0 = base edge, 1 = tip (area-uniform)
+                            bx = x0 + (x1 - x0) * f;
+                            by = sCY + (Math.random() - 0.5) * 2 * tH * (1 - f);
+                            bz = 10;
+
+                        } else if (t < 0.58) {
+                            // LIVE dot — dense disc in the screen's top-left corner
+                            const a = Math.random() * this.TWO_PI;
+                            const r = Math.sqrt(Math.random()) * scale * 0.035;
+                            bx = -sHW * 0.80 + Math.cos(a) * r;
+                            by = sCY - sHH * 0.70 + Math.sin(a) * r;
+                            bz = 12;
+
+                        } else if (t < 0.62) {
+                            // "LIVE" label bar beside the dot
+                            bx = -sHW * 0.80 + scale * 0.06 + Math.random() * scale * 0.14;
+                            by = sCY - sHH * 0.70 + (Math.random() - 0.5) * scale * 0.035;
+                            bz = 12;
+
+                        } else if (t < 0.90) {
+                            // Broadcast waves — 3 arcs either side of the screen
+                            const side = Math.random() > 0.5 ? 1 : -1;
+                            const ring = Math.floor(Math.random() * 3);
+                            const r = sHH * (0.55 + ring * 0.32);
+                            const a = (Math.random() - 0.5) * this.PI * 0.55;
+                            bx = side * (sHW + scale * 0.05 + Math.cos(a) * r - sHH * 0.45);
+                            by = sCY + Math.sin(a) * r;
+                            bz = (Math.random() - 0.5) * 10;
+                            p.wave = ring + 1;
+
+                        } else if (t < 0.95) {
+                            // Stand neck
+                            bx = (Math.random() - 0.5) * scale * 0.05;
+                            by = sCY + sHH + Math.random() * scale * 0.12;
+                            bz = 0;
+
+                        } else {
+                            // Stand base
+                            bx = (Math.random() - 0.5) * sHW * 0.85;
+                            by = sCY + sHH + scale * 0.13 + (Math.random() - 0.5) * 6;
+                            bz = (Math.random() - 0.5) * 20;
+                        }
+                        break;
+                    }
+
                     case 'contact': {
                         const eHW = scale * 0.76;  // envelope half-width
                         const eHH = scale * 0.48;  // envelope half-height
@@ -619,6 +697,11 @@ class NavCanvas {
                 rotY = Math.sin(this.time * 0.44) * 0.18;
                 rotX = Math.cos(this.time * 0.30) * 0.10;
                 break;
+            case 'seminar':
+                // Gentle sway, like a screen facing an audience
+                rotY = Math.sin(this.time * 0.36) * 0.20;
+                rotX = Math.sin(this.time * 0.26) * 0.06;
+                break;
             case 'contact':
                 // Slight wobble like a letter on a desk
                 rotX = Math.sin(this.time * 0.38) * 0.14;
@@ -639,6 +722,12 @@ class NavCanvas {
             let bx = p.baseX;
             let by = p.baseY;
             let bz = p.baseZ;
+
+            // Seminar: broadcast arcs pulse outward from the screen, inner ring first
+            if (this.currentTarget === 'seminar' && p.wave) {
+                const pulse = 1 + 0.09 * Math.max(0, Math.sin(this.time * 1.6 - p.wave * 0.9));
+                bx *= pulse;
+            }
 
             // Idle: particles stream toward / away from camera continuously
             if (this.currentTarget === 'idle') {

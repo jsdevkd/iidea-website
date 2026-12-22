@@ -2,6 +2,7 @@
 .*
 !.gitignore
 !.htaccess
+!.env.example
 *.log
 *.zip
 *.tgz

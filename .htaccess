@@ -74,3 +74,13 @@
 
 # Custom 404
 ErrorDocument 404 /404.html
+
+# The seminar backend source (supabase/) and any README are not part of the
+# public site. If the repo is ever uploaded wholesale, answer 404 instead of
+# serving SQL, function code or a stray .env. RedirectMatch is mod_alias and
+# needs only AllowOverride FileInfo, which ErrorDocument above already relies on.
+<IfModule mod_alias.c>
+    RedirectMatch 404 ^/supabase(/|$)
+    RedirectMatch 404 /README\.md$
+    RedirectMatch 404 /\.env
+</IfModule>

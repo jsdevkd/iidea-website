@@ -1,0 +1,21 @@
+# Supabase project config for the iIDEA seminar backend.
+# Run `supabase link --project-ref <ref>` once, then `supabase db push`
+# and `supabase functions deploy`.
+
+project_id = "iidea-seminars"
+
+# All four functions are called by the public website (or by Razorpay), which
+# carry no Supabase session. Each function validates its own input instead:
+# webhook → Razorpay HMAC signature, verify-payment → checkout signature,
+# create-order / seminar-info → origin allow-list + input validation.
+[functions.seminar-info]
+verify_jwt = false
+
+[functions.create-order]
+verify_jwt = false
+
+[functions.verify-payment]
+verify_jwt = false
+
+[functions.razorpay-webhook]
+verify_jwt = false

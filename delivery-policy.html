@@ -1,0 +1,115 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta http-equiv="X-UA-Compatible" content="IE=edge">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <meta name="theme-color" content="#4361ee">
+
+    <title>Delivery Policy | iIDEA</title>
+    <meta name="description" content="How iIDEA delivers paid live seminars and online programmes.">
+    <meta name="robots" content="noindex, follow">
+
+    <link rel="icon" type="image/svg+xml" href="assets/images/idea_logo_black_svg_1.svg">
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link rel="stylesheet" href="assets/css/tokens.css?v=20261221seminar2">
+    <link rel="stylesheet" href="assets/css/style.css?v=20261221seminar2">
+    <link href="https://fonts.googleapis.com/css2?family=Orbitron:wght@400;500;700;900&family=Rajdhani:wght@300;400;500;600;700&display=swap" rel="stylesheet">
+
+    <!-- perf: device-capability tier. Runs before any engine boots; read by
+         canvas engines (window.__PERF) and CSS (html.perf-lite). Safe no-op fallback. -->
+    <script>
+    (function () {
+        try {
+            var nav = navigator || {}, w = window;
+            var cores = nav.hardwareConcurrency || 4;
+            var mem   = nav.deviceMemory || 8;
+            var save  = !!(nav.connection && nav.connection.saveData);
+            var reduce = w.matchMedia && matchMedia('(prefers-reduced-motion: reduce)').matches;
+            var qa    = location.search.indexOf('perf=lite') > -1;
+            var full  = location.search.indexOf('perf=full') > -1;   // QA escape hatch
+            var sticky = false;
+            try { sticky = sessionStorage.getItem('iidea_perf_lite') === '1'; } catch (e) {}
+            var lite = !full && (qa || sticky || cores <= 4 || mem <= 4 || save || !!reduce);
+            w.__PERF = { lite: lite, tier: lite ? 0 : (cores >= 8 ? 2 : 1) };
+            document.documentElement.classList.toggle('perf-lite', lite);
+            // Opening shell (CLAUDE.md 4.28): theme the first paint, but only when the
+            // opening will actually play (same rules as initLoader: ?loader=1|hold forces
+            // it; otherwise once per tab session and never under reduced motion).
+            var forced = /[?&]loader=(1|hold|quick|full)\b/.test(location.search), played = false, gm = null;
+            try { played = !!sessionStorage.getItem('iidea_loader_played'); } catch (e) {}
+            if (forced || (!played && !reduce)) {
+                try { gm = localStorage.getItem('gameMode'); } catch (e) {}
+                var dark = gm === null ? !(w.matchMedia && matchMedia('(prefers-color-scheme: light)').matches) : gm === 'true';
+                document.documentElement.setAttribute('data-ld-skin', dark ? 'dark' : 'light');
+            }
+        } catch (e) { window.__PERF = { lite: false, tier: 1 }; }
+    })();
+    </script>
+    <!-- Opening shell: a flat themed screen with a hairline loading bar, painted before any
+         script runs, matching the opening's first frame. Only shown when the probe above set
+         data-ld-skin. initLoader removes it (html.ld-on) in the same frame the opening mounts;
+         the 6s fade is the no script failsafe (sibling of bodyRevealFailsafe in style.css). -->
+    <style id="ld-shell">
+        html[data-ld-skin]::before{content:"";position:fixed;top:0;right:0;bottom:0;left:0;z-index:99998;pointer-events:none;background:#050510;animation:ldShellOut .4s ease 6s forwards}
+        html[data-ld-skin]::after{content:"";position:fixed;left:0;bottom:0;z-index:99998;width:30%;height:2px;pointer-events:none;background:#00ffcc;animation:ldShellBar 1.4s cubic-bezier(.65,0,.35,1) infinite,ldShellOut .4s ease 6s forwards}
+        html[data-ld-skin="light"]::before{background:#f3f6fb}
+        html[data-ld-skin="light"]::after{background:#4361ee}
+        html.ld-on::before,html.ld-on::after{display:none}
+        @keyframes ldShellBar{from{transform:translateX(-100%)}to{transform:translateX(340%)}}
+        @keyframes ldShellOut{to{opacity:0;visibility:hidden}}
+    </style>
+    <noscript><style>html::before,html::after{display:none!important}</style></noscript>
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/gsap/3.12.5/gsap.min.js" defer></script>
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/gsap/3.12.5/ScrollTrigger.min.js" defer></script>
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/gsap/3.12.5/TextPlugin.min.js" defer></script>
+    <script src="https://unpkg.com/@barba/core" defer></script>
+</head>
+<body class="game-mode" data-barba="wrapper">
+    <a href="#main-content" class="skip-link">Skip to main content</a>
+    <my-header></my-header>
+    <main id="main-content" data-barba="container" data-barba-namespace="legal">
+        <section class="legal-hero" style="padding: 160px 5% 100px; max-width: 900px; margin: 0 auto; min-height: 80vh;">
+            <span style="display:block; margin-bottom: 20px; font-family: 'Orbitron', sans-serif; letter-spacing: 2px; color: var(--accent-primary); font-size: 14px; font-weight: 700;">// LEGAL</span>
+            <h1 style="font-family: 'Orbitron', sans-serif; font-size: clamp(2.5rem, 5vw, 4rem); font-weight: 900; line-height: 1.1; margin-bottom: 40px; text-transform: uppercase;">Delivery Policy</h1>
+            <div class="legal-content" style="font-family: 'Rajdhani', sans-serif; font-size: 1.2rem; line-height: 1.6;">
+                <p style="opacity: 0.7; margin-bottom: 30px;">Last updated: October 2026</p>
+                <p>iIDEA does not ship physical goods. Paid seminars and workshops bought on https://iidea.co.in are delivered online as live sessions.</p>
+
+                <h2 style="font-family: 'Orbitron', sans-serif; font-size: 1.5rem; margin: 40px 0 20px;">1. What You Receive</h2>
+                <ul style="list-style-type: square; margin-left: 20px; margin-bottom: 20px;">
+                    <li><strong>Immediately after payment:</strong> an on-screen confirmation, followed by a confirmation email with the lesson schedule and a calendar file.</li>
+                    <li><strong>Within a few minutes of payment:</strong> a personal Zoom join link, emailed by Zoom, that works for every lesson in your batch.</li>
+                    <li><strong>Before each lesson:</strong> reminder emails.</li>
+                    <li><strong>From Razorpay:</strong> a payment receipt to the email address you entered.</li>
+                </ul>
+
+                <h2 style="font-family: 'Orbitron', sans-serif; font-size: 1.5rem; margin: 40px 0 20px;">2. Delivery Timeline</h2>
+                <p>Lessons take place live on the dates and times (IST) shown on the seminar page and in your confirmation email. If you have not received your confirmation within 30 minutes of paying, check your spam folder, then contact us with your payment ID.</p>
+
+                <h2 style="font-family: 'Orbitron', sans-serif; font-size: 1.5rem; margin: 40px 0 20px;">3. Requirements</h2>
+                <p>You need a phone, tablet or computer with a stable internet connection and the Zoom app or a modern web browser. Your join link is personal; please do not share it.</p>
+
+                <h2 style="font-family: 'Orbitron', sans-serif; font-size: 1.5rem; margin: 40px 0 20px;">4. Contact</h2>
+                <p>Email <a href="mailto:admissions@iidea.co.in" style="color: var(--accent-primary); text-decoration: underline;">admissions@iidea.co.in</a> or call / WhatsApp <a href="tel:+916260000646" style="color: var(--accent-primary); text-decoration: underline;">+91 6260000646</a>. See also our <a href="refund-policy.html" style="color: var(--accent-primary); text-decoration: underline;">Refund &amp; Cancellation Policy</a>.</p>
+            </div>
+        </section>
+    </main>
+    <my-footer></my-footer>
+
+    <script src="assets/js/homeCanvas.js?v=20261221seminar2" defer></script>
+    <script src="assets/js/homeGame.js?v=20261221seminar2" defer></script>
+    <script src="assets/js/instrHero.js?v=20261221seminar2" defer></script>
+    <script src="assets/js/aboutPage.js?v=20261221seminar2" defer></script>
+    <script src="assets/js/components.js?v=20261221seminar2" defer></script>
+    <script src="assets/js/nav-canvas.js?v=20261221seminar2" defer></script>
+    <script src="assets/js/cursor.js?v=20261221seminar2" defer></script>
+    <script src="assets/js/site.js?v=20261221seminar2" defer></script>
+    <script src="assets/js/admPage.js?v=20261221seminar2" defer></script>
+    <script src="assets/js/popup.js?v=20261221seminar2" defer></script>
+    <script src="assets/js/mediaData.js?v=20261221seminar2" defer></script>
+    <script src="assets/js/mediaPage.js?v=20261221seminar2" defer></script>
+    <script src="assets/js/main.js?v=20261221seminar2" defer></script>
+</body>
+</html>

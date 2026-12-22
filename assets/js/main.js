@@ -138,6 +138,10 @@ document.addEventListener('DOMContentLoaded', () => {
         if (firstContainer.dataset.barbaNamespace === 'article') {
             if (window.initArticlePage) window.initArticlePage(firstContainer);
         }
+
+        if (firstContainer.dataset.barbaNamespace === 'seminar') {
+            initSeminar(firstContainer);
+        }
     }
 });
 
@@ -173,7 +177,10 @@ function initLoader() {
 
     let played = false;
     try { played = !!sessionStorage.getItem('iidea_loader_played'); } catch (e) { /* private mode */ }
-    if (played && !qa) {
+    // The seminar page skips it entirely: visitors arrive cold from social links
+    // and should see the offer at once.
+    const isSeminar = document.body.classList.contains('page-seminar');
+    if ((played && !qa) || isSeminar) {
         document.body.classList.add('loaded');
         markOut();
         return;
@@ -1367,7 +1374,7 @@ function initCoursePage(container) {
         if (!window.__majesticPromise) {
             window.__majesticPromise = new Promise(resolve => {
                 const s = document.createElement('script');
-                s.src = 'assets/js/majesticCanvas.js?v=20261105home3d';
+                s.src = 'assets/js/majesticCanvas.js?v=20261221seminar2';
                 s.onload = resolve;
                 document.head.appendChild(s);
             });
@@ -1380,6 +1387,25 @@ function initCoursePage(container) {
     }
 
     loadThreeOnce(loadMajesticCanvas);
+}
+
+// ─── Seminar Page ─────────────────────────────────────────────────────────────
+// seminarPage.js is only included by seminar.html, so a Barba navigation into
+// the page from elsewhere loads it on demand (same dedupe as loadThreeOnce).
+function initSeminar(container) {
+    if (window.initSeminarPage) { window.initSeminarPage(container); return; }
+    if (!window.__seminarPromise) {
+        window.__seminarPromise = new Promise((resolve, reject) => {
+            const s = document.createElement('script');
+            s.src = 'assets/js/seminarPage.js?v=20261221seminar2';
+            s.onload = resolve;
+            s.onerror = () => { window.__seminarPromise = null; reject(new Error('seminarPage.js failed to load')); };
+            document.head.appendChild(s);
+        });
+    }
+    window.__seminarPromise
+        .then(() => { if (window.initSeminarPage) window.initSeminarPage(container); })
+        .catch(err => console.error('[seminar]', err));
 }
 
 // ─── Barba.js ─────────────────────────────────────────────────────────────────
@@ -1587,6 +1613,10 @@ function initBarba() {
 
                     if (data.next.namespace === 'article') {
                         if (window.initArticlePage) window.initArticlePage(data.next.container);
+                    }
+
+                    if (data.next.namespace === 'seminar') {
+                        initSeminar(data.next.container);
                     }
                 } catch (err) {
                     console.error('[barba] page init failed:', err);

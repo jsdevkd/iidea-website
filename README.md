@@ -26,6 +26,10 @@ The home page is a 3D world built with Three.js. Its scripts, styles and texture
 
 This repository holds the site exactly as iidea.co.in serves it (updated 20 December 2026).
 
+## Live seminar
+
+`seminar.html` sells a paid five-lesson Zoom seminar with Razorpay checkout. Its page script is `assets/js/seminarPage.js` (loaded on demand after Barba navigation) and styles are in `assets/css/seminar.css`. The backend lives in `supabase/`, which is not deployed to `public_html`; see `supabase/README.md` for setup. `refund-policy.html` and `delivery-policy.html` are required by Razorpay and must stay published.
+
 ## Maintenance
 
 Page content is in the HTML files. Shared navigation is in `assets/js/components.js`; media content is in `assets/js/mediaData.js`, with matching static `media-*.html` pages for direct access and search indexing. Update both when media content changes.

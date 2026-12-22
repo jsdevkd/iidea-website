@@ -31,7 +31,7 @@ class MyHeader extends HTMLElement {
           <!-- Menu header bar -->
           <div class="menu-header-bar" aria-hidden="true">
               <span class="menu-header-label">◈ NAVIGATION</span>
-              <span class="menu-header-count">06 SECTIONS</span>
+              <span class="menu-header-count">07 SECTIONS</span>
           </div>
 
           <!-- Faint background geometric graphic -->
@@ -68,8 +68,11 @@ class MyHeader extends HTMLElement {
                            <a href="course-bdes.html"          class="submenu-item" role="menuitem"><span class="sub-label">B.Des. Game Design</span><span class="sub-tag">4 YRS</span></a>
                            <a href="course-pgdp.html"          class="submenu-item" role="menuitem"><span class="sub-label">PGDP Game Design</span><span class="sub-tag">15 MOS</span></a>
                            <a href="course-mdes.html"          class="submenu-item" role="menuitem"><span class="sub-label">M.Des. Game Design</span><span class="sub-tag">2 YRS</span></a>
+                           <a href="seminar.html"              class="submenu-item" role="menuitem"><span class="sub-label">The 19th-Century Game Designer</span><span class="sub-tag">ZOOM</span></a>
                       </div>
                   </div>
+
+                  <a href="seminar.html"     class="menu-item menu-item--live" data-nav-target="seminar" role="menuitem">Live Seminar <span class="menu-item-tag">REGISTER</span></a>
 
                   <a href="instructors.html" class="menu-item" data-nav-target="instructors" role="menuitem">Our Instructors</a>
 
@@ -163,6 +166,7 @@ class MyFooter extends HTMLElement {
                               <li><a href="index.html"        class="footer-link">Home</a></li>
                               <li><a href="about.html"        class="footer-link">About Us</a></li>
                               <li><a href="programs.html"     class="footer-link">Programs &amp; Academics</a></li>
+                              <li><a href="seminar.html"      class="footer-link">Live Seminar</a></li>
                               <li><a href="instructors.html"  class="footer-link">Our Instructors</a></li>
                               <li><a href="admissions.html"   class="footer-link">Admissions</a></li>
                               <li><a href="media.html"        class="footer-link">Media</a></li>
@@ -175,6 +179,8 @@ class MyFooter extends HTMLElement {
                               <li><a href="privacy-policy.html" class="footer-link">Privacy Policy</a></li>
                               <li><a href="terms-of-service.html" class="footer-link">Terms of Service</a></li>
                               <li><a href="cookie-policy.html" class="footer-link">Cookie Policy</a></li>
+                              <li><a href="refund-policy.html" class="footer-link">Refund Policy</a></li>
+                              <li><a href="delivery-policy.html" class="footer-link">Delivery Policy</a></li>
                           </ul>
                       </div>
                       <div class="footer-col">
